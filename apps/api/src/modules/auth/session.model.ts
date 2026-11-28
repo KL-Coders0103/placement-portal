@@ -1,13 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
 
-/**
- * Session record — one per device/browser login.
- *
- * This batch (2A) creates the session but does not yet refresh it.
- * Batch 2B adds: refresh token hashing, rotation, token family revocation.
- *
- * DATABASE_SCHEMA.md §3, SECURITY_GUIDELINES.md §4.
- */
 export interface SessionDocument {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -15,8 +7,10 @@ export interface SessionDocument {
   refreshTokenHash: string;
   deviceLabel: string | null;
   userAgentHash: string | null;
+  ipHash: string | null;
   expiresAt: Date;
   revokedAt: Date | null;
+  revokedReason: 'logout' | 'logout_all' | 'reuse_detected' | 'admin' | 'expired' | null;
   replacedBySessionId: mongoose.Types.ObjectId | null;
   createdAt: Date;
   updatedAt: Date;
@@ -26,11 +20,17 @@ const SessionSchema = new Schema<SessionDocument>(
   {
     userId: { type: Schema.Types.ObjectId, required: true, ref: 'User' },
     tokenFamilyId: { type: String, required: true, index: true },
-    refreshTokenHash: { type: String, required: true },
+    refreshTokenHash: { type: String, required: true, index: true },
     deviceLabel: { type: String, default: null },
     userAgentHash: { type: String, default: null },
+    ipHash: { type: String, default: null },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
+    revokedReason: {
+      type: String,
+      default: null,
+      enum: ['logout', 'logout_all', 'reuse_detected', 'admin', 'expired', null],
+    },
     replacedBySessionId: { type: Schema.Types.ObjectId, default: null },
   },
   {
@@ -40,9 +40,7 @@ const SessionSchema = new Schema<SessionDocument>(
   },
 );
 
-// Session lookup per user + revocation status
 SessionSchema.index({ userId: 1, revokedAt: 1 });
-// TTL cleanup — TTL is for storage hygiene only, not authorization
 SessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const SessionModel: Model<SessionDocument> =

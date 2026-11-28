@@ -21,10 +21,7 @@ export function createApp(): Express {
     }),
   );
 
-  // requestId FIRST — so every downstream middleware can access it,
-  // including error handlers triggered by body-parsing failures.
   app.use(requestId);
-
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 

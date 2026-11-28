@@ -1,38 +1,68 @@
 import { Router } from 'express';
-import { AppError, HttpStatus } from '@placement/shared/http/errors';
+import { AppError, ErrorCode, HttpStatus } from '@placement/shared/http/errors';
 import { registerSchema, loginSchema } from '../modules/auth/auth.schemas.js';
-import { registerUser, loginUser } from '../modules/auth/auth.service.js';
+import {
+  registerUser,
+  loginUser,
+  refreshSession,
+  logoutSession,
+  logoutAllSessions,
+  listSessions,
+  revokeSession,
+  type AuthEnv,
+  type AuthResult,
+} from '../modules/auth/auth.service.js';
 import { validateBody } from '../middleware/validate.js';
+import { requireAuth } from '../middleware/requireAuth.js';
+import { requireCsrf } from '../middleware/requireCsrf.js';
+import { requireSameOrigin } from '../middleware/requireSameOrigin.js';
+import { setRefreshCookie, clearRefreshCookie, readRefreshCookie } from '../lib/cookies.js';
+import { setCsrfCookie, clearCsrfCookie } from '../lib/csrf-cookie.js';
 import { getEnv } from '../env.js';
 
-/**
- * Auth routes — Batch 2A scope:
- *   POST /register
- *   POST /login
- *
- * Refresh, logout, verify-email, forgot-password arrive in later batches.
- */
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function authEnv(): AuthEnv {
+  const env = getEnv();
+  return {
+    accessTokenSecret: env.ACCESS_TOKEN_SECRET,
+    accessTokenTtl: env.ACCESS_TOKEN_TTL,
+    refreshTokenTtlMs: REFRESH_TTL_MS,
+    isProd: env.NODE_ENV === 'production',
+  };
+}
+
+function respondWithSession(
+  res: import('express').Response,
+  result: AuthResult,
+  requestId: string,
+  status: number,
+  env: AuthEnv,
+): void {
+  setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt, env.isProd);
+  setCsrfCookie(res, result.csrfToken, result.refreshTokenExpiresAt, env.isProd);
+
+  res.status(status).json({
+    success: true,
+    data: {
+      user: result.user,
+      accessToken: result.accessToken,
+      accessTokenExpiresAt: result.accessTokenExpiresAt.toISOString(),
+      csrfToken: result.csrfToken,
+      sessionId: result.sessionId,
+    },
+    meta: { requestId },
+  });
+}
+
 export function authRouter(): Router {
   const router = Router();
 
   router.post('/register', validateBody(registerSchema), async (req, res, next) => {
     try {
-      const env = getEnv();
-      const result = await registerUser(req.body, {
-        accessTokenSecret: env.ACCESS_TOKEN_SECRET,
-        accessTokenTtl: env.ACCESS_TOKEN_TTL,
-        refreshTokenTtlMs: 7 * 24 * 60 * 60 * 1000,
-      });
-      res.status(HttpStatus.CREATED).json({
-        success: true,
-        data: {
-          user: sanitizeUser(result.user),
-          accessToken: result.accessToken,
-          accessTokenExpiresAt: result.accessTokenExpiresAt.toISOString(),
-          sessionId: result.sessionId,
-        },
-        meta: { requestId: req.requestId ?? 'unknown' },
-      });
+      const env = authEnv();
+      const result = await registerUser(req.body, env);
+      respondWithSession(res, result, req.requestId ?? 'unknown', HttpStatus.CREATED, env);
     } catch (err) {
       next(err);
     }
@@ -40,43 +70,104 @@ export function authRouter(): Router {
 
   router.post('/login', validateBody(loginSchema), async (req, res, next) => {
     try {
-      const env = getEnv();
-      const result = await loginUser(req.body, {
-        accessTokenSecret: env.ACCESS_TOKEN_SECRET,
-        accessTokenTtl: env.ACCESS_TOKEN_TTL,
-        refreshTokenTtlMs: 7 * 24 * 60 * 60 * 1000,
-      });
+      const env = authEnv();
+      const result = await loginUser(req.body, env);
+      respondWithSession(res, result, req.requestId ?? 'unknown', HttpStatus.OK, env);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/refresh', requireSameOrigin, requireCsrf, async (req, res, next) => {
+    try {
+      const env = authEnv();
+      const token = readRefreshCookie(req.cookies as Record<string, string | undefined>);
+      if (!token) {
+        throw new AppError(ErrorCode.AUTH_REQUIRED, 'No session.', HttpStatus.UNAUTHORIZED);
+      }
+      const result = await refreshSession(token, env);
+      respondWithSession(res, result, req.requestId ?? 'unknown', HttpStatus.OK, env);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/logout', requireSameOrigin, requireCsrf, async (req, res, next) => {
+    try {
+      const env = authEnv();
+      const token = readRefreshCookie(req.cookies as Record<string, string | undefined>);
+      if (token) {
+        // Best-effort: find session by cookie, revoke it, then clear cookies.
+        // If token is invalid, we still clear cookies.
+        try {
+          // Look up session by refresh token hash via a small internal query
+          const { SessionModel } = await import('../modules/auth/session.model.js');
+          const { hashRefreshToken } = await import('../lib/refresh-token.js');
+          const session = await SessionModel.findOne({ refreshTokenHash: hashRefreshToken(token) }).lean();
+          if (session) {
+            await logoutSession(String(session._id), env);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      clearRefreshCookie(res, env.isProd);
+      clearCsrfCookie(res, env.isProd);
+      res.status(HttpStatus.NO_CONTENT).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/logout-all', requireAuth, async (req, res, next) => {
+    try {
+      const env = authEnv();
+      const userId = req.auth?.sub;
+      if (!userId) {
+        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      }
+      await logoutAllSessions(userId, env);
+      clearRefreshCookie(res, env.isProd);
+      clearCsrfCookie(res, env.isProd);
+      res.status(HttpStatus.NO_CONTENT).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/sessions', requireAuth, async (req, res, next) => {
+    try {
+      const userId = req.auth?.sub;
+      if (!userId) {
+        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      }
+      const sessions = await listSessions(userId);
       res.status(HttpStatus.OK).json({
         success: true,
-        data: {
-          user: sanitizeUser(result.user),
-          accessToken: result.accessToken,
-          accessTokenExpiresAt: result.accessTokenExpiresAt.toISOString(),
-          sessionId: result.sessionId,
-        },
+        data: sessions,
         meta: { requestId: req.requestId ?? 'unknown' },
       });
     } catch (err) {
-      if (err instanceof AppError) return next(err);
+      next(err);
+    }
+  });
+
+  router.delete('/sessions/:sessionId', requireAuth, async (req, res, next) => {
+    try {
+      const userId = req.auth?.sub;
+      if (!userId) {
+        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      }
+      const sessionId = req.params.sessionId;
+      if (typeof sessionId !== 'string' || sessionId.length === 0) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid session id.', HttpStatus.BAD_REQUEST);
+      }
+      await revokeSession(userId, sessionId);
+      res.status(HttpStatus.NO_CONTENT).send();
+    } catch (err) {
       next(err);
     }
   });
 
   return router;
-}
-
-function sanitizeUser(user: {
-  _id: unknown;
-  email: string;
-  displayName: string;
-  accountStatus: string;
-  emailVerifiedAt: Date | null;
-}) {
-  return {
-    id: String(user._id),
-    email: user.email,
-    displayName: user.displayName,
-    accountStatus: user.accountStatus,
-    emailVerified: user.emailVerifiedAt !== null,
-  };
 }
