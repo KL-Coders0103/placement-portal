@@ -2,11 +2,14 @@ import { randomUUID, createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 import { AppError, ErrorCode, HttpStatus } from '@placement/shared/http/errors';
 import { UserModel, normalizeEmail, type UserDocument } from '../users/user.model.js';
-import { SessionModel} from './session.model.js';
+import { SessionModel } from './session.model.js';
+import { VerificationTokenModel } from './verification-token.model.js';
+import { ResetTokenModel } from './reset-token.model.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { signAccessToken } from '../../lib/jwt.js';
 import { generateRefreshToken, hashRefreshToken } from '../../lib/refresh-token.js';
 import { generateCsrfToken } from '../../lib/csrf-token.js';
+import { sendEmail, buildVerificationEmail, buildResetEmail } from '../../lib/email.js';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
 
 export interface AuthEnv {
@@ -14,6 +17,7 @@ export interface AuthEnv {
   accessTokenTtl: string;
   refreshTokenTtlMs: number;
   isProd: boolean;
+  webOrigin: string;
 }
 
 export interface AuthResult {
@@ -33,6 +37,9 @@ export interface PublicUser {
   accountStatus: string;
   emailVerified: boolean;
 }
+
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 30 * 60 * 1000;
 
 export async function registerUser(input: RegisterInput, env: AuthEnv): Promise<AuthResult> {
   const normalizedEmail = normalizeEmail(input.email);
@@ -56,6 +63,9 @@ export async function registerUser(input: RegisterInput, env: AuthEnv): Promise<
     lastLoginAt: new Date(),
   });
 
+  // Fire-and-forget: send verification email. Do not fail registration if email fails.
+  void requestEmailVerification(String(user._id), env).catch(() => undefined);
+
   return issueSessionForUser(user, env);
 }
 
@@ -76,33 +86,16 @@ export async function loginUser(input: LoginInput, env: AuthEnv): Promise<AuthRe
   return issueSessionForUser(user, env);
 }
 
-/**
- * Rotate the refresh token.
- *
- * - Look up the session by the OLD token hash.
- * - If session is missing, revoked or expired → 401.
- * - If session has already been replaced (`replacedBySessionId` set) → this
- *   is a REUSE. Revoke the entire token family and return 401.
- * - Otherwise: mark old session replaced, create new session in same family,
- *   issue new access + refresh + CSRF.
- */
-export async function refreshSession(
-  oldRefreshToken: string,
-  env: AuthEnv,
-): Promise<AuthResult & { oldSessionId: string; newSessionId: string }> {
+export async function refreshSession(oldRefreshToken: string, env: AuthEnv): Promise<AuthResult> {
   const oldHash = hashRefreshToken(oldRefreshToken);
   const session = await SessionModel.findOne({ refreshTokenHash: oldHash }).exec();
 
-  if (!session) {
-    throw new AppError(ErrorCode.AUTH_REQUIRED, 'Invalid session.', HttpStatus.UNAUTHORIZED);
-  }
+  if (!session) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Invalid session.', HttpStatus.UNAUTHORIZED);
   if (session.revokedAt) {
-    // Reuse of a revoked token — revoke the whole family
     await revokeFamily(session.tokenFamilyId, 'reuse_detected');
     throw new AppError(ErrorCode.AUTH_REQUIRED, 'Session expired.', HttpStatus.UNAUTHORIZED);
   }
   if (session.replacedBySessionId) {
-    // Token was already rotated once — reuse detected
     await revokeFamily(session.tokenFamilyId, 'reuse_detected');
     throw new AppError(ErrorCode.AUTH_REQUIRED, 'Session expired.', HttpStatus.UNAUTHORIZED);
   }
@@ -123,14 +116,13 @@ export async function refreshSession(
   const now = new Date();
   const access = signAccessToken(String(user._id), env.accessTokenSecret, env.accessTokenTtl);
   const newRefresh = generateRefreshToken();
-  const newRefreshHash = hashRefreshToken(newRefresh);
   const newCsrf = generateCsrfToken();
   const newExpiry = new Date(now.getTime() + env.refreshTokenTtlMs);
 
   const newSession = await SessionModel.create({
     userId: user._id,
     tokenFamilyId: session.tokenFamilyId,
-    refreshTokenHash: newRefreshHash,
+    refreshTokenHash: hashRefreshToken(newRefresh),
     deviceLabel: session.deviceLabel,
     userAgentHash: session.userAgentHash,
     ipHash: session.ipHash,
@@ -153,21 +145,17 @@ export async function refreshSession(
     refreshTokenExpiresAt: newExpiry,
     csrfToken: newCsrf,
     sessionId: String(newSession._id),
-    oldSessionId: String(session._id),
-    newSessionId: String(newSession._id),
   };
 }
 
-export async function logoutSession(sessionId: string, env: AuthEnv): Promise<void> {
-  void env;
+export async function logoutSession(sessionId: string, _env: AuthEnv): Promise<void> {
   await SessionModel.updateOne(
     { _id: sessionId },
     { $set: { revokedAt: new Date(), revokedReason: 'logout' } },
   ).exec();
 }
 
-export async function logoutAllSessions(userId: string, env: AuthEnv): Promise<void> {
-  void env;
+export async function logoutAllSessions(userId: string, _env: AuthEnv): Promise<void> {
   await SessionModel.updateMany(
     { userId: new Types.ObjectId(userId), revokedAt: null },
     { $set: { revokedAt: new Date(), revokedReason: 'logout_all' } },
@@ -203,6 +191,115 @@ export async function revokeSession(userId: string, sessionId: string): Promise<
     { _id: session._id },
     { $set: { revokedAt: new Date(), revokedReason: 'admin' } },
   ).exec();
+}
+
+// ── Email verification ─────────────────────────────────────
+
+export async function requestEmailVerification(userId: string, env: AuthEnv): Promise<void> {
+  const user = await UserModel.findById(userId).lean();
+  if (!user) return;
+  if (user.emailVerifiedAt) return; // already verified — do nothing
+
+  // Single active token per user: mark any existing unconsumed tokens as consumed.
+  await VerificationTokenModel.updateMany(
+    { userId: user._id, consumedAt: null },
+    { $set: { consumedAt: new Date() } },
+  ).exec();
+
+  const rawToken = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(Date.now() + VERIFICATION_TTL_MS);
+
+  await VerificationTokenModel.create({
+    userId: user._id,
+    tokenHash,
+    expiresAt,
+    consumedAt: null,
+  });
+
+  const link = `${env.webOrigin}/auth/verify-email?token=${rawToken}`;
+  await sendEmail(buildVerificationEmail(user.email, link));
+}
+
+export async function verifyEmail(rawToken: string): Promise<void> {
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const record = await VerificationTokenModel.findOne({ tokenHash, consumedAt: null }).exec();
+  if (!record) {
+    throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Invalid or expired verification link.', HttpStatus.BAD_REQUEST);
+  }
+  if (record.expiresAt < new Date()) {
+    throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Invalid or expired verification link.', HttpStatus.BAD_REQUEST);
+  }
+
+  await UserModel.updateOne(
+    { _id: record.userId },
+    { $set: { emailVerifiedAt: new Date() } },
+  ).exec();
+  await VerificationTokenModel.updateOne(
+    { _id: record._id },
+    { $set: { consumedAt: new Date() } },
+  ).exec();
+}
+
+// ── Password reset ─────────────────────────────────────────
+
+export async function requestPasswordReset(email: string, env: AuthEnv): Promise<void> {
+  const normalizedEmail = normalizeEmail(email);
+  const user = await UserModel.findOne({ normalizedEmail }).lean();
+
+  // Always return success to avoid account enumeration.
+  if (!user) return;
+
+  // Single active reset token per user.
+  await ResetTokenModel.updateMany(
+    { userId: user._id, consumedAt: null },
+    { $set: { consumedAt: new Date() } },
+  ).exec();
+
+  const rawToken = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(Date.now() + RESET_TTL_MS);
+
+  await ResetTokenModel.create({
+    userId: user._id,
+    tokenHash,
+    expiresAt,
+    consumedAt: null,
+  });
+
+  const link = `${env.webOrigin}/auth/reset-password?token=${rawToken}`;
+  await sendEmail(buildResetEmail(user.email, link));
+}
+
+export async function resetPassword(rawToken: string, newPassword: string, env: AuthEnv): Promise<void> {
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const record = await ResetTokenModel.findOne({ tokenHash, consumedAt: null }).exec();
+  if (!record) {
+    throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Invalid or expired reset link.', HttpStatus.BAD_REQUEST);
+  }
+  if (record.expiresAt < new Date()) {
+    throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Invalid or expired reset link.', HttpStatus.BAD_REQUEST);
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  await UserModel.updateOne({ _id: record.userId }, { $set: { passwordHash } }).exec();
+  await ResetTokenModel.updateOne(
+    { _id: record._id },
+    { $set: { consumedAt: new Date() } },
+  ).exec();
+
+  // CRITICAL: revoke all sessions after password reset
+  await logoutAllSessions(String(record.userId), env);
+}
+
+// ── Auth helper ────────────────────────────────────────────
+
+export async function getMe(userId: string): Promise<PublicUser> {
+  const user = await UserModel.findById(userId).lean();
+  if (!user) {
+    throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+  }
+  return sanitize(user);
 }
 
 async function revokeFamily(tokenFamilyId: string, reason: 'reuse_detected' | 'admin'): Promise<void> {
@@ -257,9 +354,4 @@ function sanitize(user: {
     accountStatus: user.accountStatus,
     emailVerified: user.emailVerifiedAt !== null,
   };
-}
-
-// Unused helper kept for tests
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
 }

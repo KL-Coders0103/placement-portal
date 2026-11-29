@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { AppError, ErrorCode, HttpStatus } from '@placement/shared/http/errors';
-import { registerSchema, loginSchema } from '../modules/auth/auth.schemas.js';
+import {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from '../modules/auth/auth.schemas.js';
 import {
   registerUser,
   loginUser,
@@ -9,6 +15,11 @@ import {
   logoutAllSessions,
   listSessions,
   revokeSession,
+  requestEmailVerification,
+  verifyEmail,
+  requestPasswordReset,
+  resetPassword,
+  getMe,
   type AuthEnv,
   type AuthResult,
 } from '../modules/auth/auth.service.js';
@@ -29,6 +40,7 @@ function authEnv(): AuthEnv {
     accessTokenTtl: env.ACCESS_TOKEN_TTL,
     refreshTokenTtlMs: REFRESH_TTL_MS,
     isProd: env.NODE_ENV === 'production',
+    webOrigin: env.WEB_ORIGIN,
   };
 }
 
@@ -41,7 +53,6 @@ function respondWithSession(
 ): void {
   setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt, env.isProd);
   setCsrfCookie(res, result.csrfToken, result.refreshTokenExpiresAt, env.isProd);
-
   res.status(status).json({
     success: true,
     data: {
@@ -82,9 +93,7 @@ export function authRouter(): Router {
     try {
       const env = authEnv();
       const token = readRefreshCookie(req.cookies as Record<string, string | undefined>);
-      if (!token) {
-        throw new AppError(ErrorCode.AUTH_REQUIRED, 'No session.', HttpStatus.UNAUTHORIZED);
-      }
+      if (!token) throw new AppError(ErrorCode.AUTH_REQUIRED, 'No session.', HttpStatus.UNAUTHORIZED);
       const result = await refreshSession(token, env);
       respondWithSession(res, result, req.requestId ?? 'unknown', HttpStatus.OK, env);
     } catch (err) {
@@ -97,16 +106,11 @@ export function authRouter(): Router {
       const env = authEnv();
       const token = readRefreshCookie(req.cookies as Record<string, string | undefined>);
       if (token) {
-        // Best-effort: find session by cookie, revoke it, then clear cookies.
-        // If token is invalid, we still clear cookies.
         try {
-          // Look up session by refresh token hash via a small internal query
           const { SessionModel } = await import('../modules/auth/session.model.js');
           const { hashRefreshToken } = await import('../lib/refresh-token.js');
           const session = await SessionModel.findOne({ refreshTokenHash: hashRefreshToken(token) }).lean();
-          if (session) {
-            await logoutSession(String(session._id), env);
-          }
+          if (session) await logoutSession(String(session._id), env);
         } catch {
           // ignore
         }
@@ -123,9 +127,7 @@ export function authRouter(): Router {
     try {
       const env = authEnv();
       const userId = req.auth?.sub;
-      if (!userId) {
-        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
-      }
+      if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
       await logoutAllSessions(userId, env);
       clearRefreshCookie(res, env.isProd);
       clearCsrfCookie(res, env.isProd);
@@ -138,9 +140,7 @@ export function authRouter(): Router {
   router.get('/sessions', requireAuth, async (req, res, next) => {
     try {
       const userId = req.auth?.sub;
-      if (!userId) {
-        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
-      }
+      if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
       const sessions = await listSessions(userId);
       res.status(HttpStatus.OK).json({
         success: true,
@@ -155,15 +155,88 @@ export function authRouter(): Router {
   router.delete('/sessions/:sessionId', requireAuth, async (req, res, next) => {
     try {
       const userId = req.auth?.sub;
-      if (!userId) {
-        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
-      }
+      if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
       const sessionId = req.params.sessionId;
       if (typeof sessionId !== 'string' || sessionId.length === 0) {
         throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid session id.', HttpStatus.BAD_REQUEST);
       }
       await revokeSession(userId, sessionId);
       res.status(HttpStatus.NO_CONTENT).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/me', requireAuth, async (req, res, next) => {
+    try {
+      const userId = req.auth?.sub;
+      if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      const user = await getMe(userId);
+      res.status(HttpStatus.OK).json({
+        success: true,
+        data: { user },
+        meta: { requestId: req.requestId ?? 'unknown' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/verify-email', validateBody(verifyEmailSchema), async (req, res, next) => {
+    try {
+      await verifyEmail(req.body.token);
+      res.status(HttpStatus.OK).json({
+        success: true,
+        data: { verified: true },
+        meta: { requestId: req.requestId ?? 'unknown' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/resend-verification', requireAuth, async (req, res, next) => {
+    try {
+      const env = authEnv();
+      const userId = req.auth?.sub;
+      if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      await requestEmailVerification(userId, env);
+      res.status(HttpStatus.OK).json({
+        success: true,
+        data: { sent: true },
+        meta: { requestId: req.requestId ?? 'unknown' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/forgot-password', validateBody(forgotPasswordSchema), async (req, res, next) => {
+    try {
+      const env = authEnv();
+      await requestPasswordReset(req.body.email, env);
+      // Always return generic success
+      res.status(HttpStatus.OK).json({
+        success: true,
+        data: { accepted: true },
+        meta: { requestId: req.requestId ?? 'unknown' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/reset-password', validateBody(resetPasswordSchema), async (req, res, next) => {
+    try {
+      const env = authEnv();
+      await resetPassword(req.body.token, req.body.password, env);
+      clearRefreshCookie(res, env.isProd);
+      clearCsrfCookie(res, env.isProd);
+      res.status(HttpStatus.OK).json({
+        success: true,
+        data: { reset: true },
+        meta: { requestId: req.requestId ?? 'unknown' },
+      });
     } catch (err) {
       next(err);
     }
