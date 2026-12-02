@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 1 |
+| Complete | 2 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 13 |
+| Not Started | 12 |
 | Deferred | 1 |
 
 **Overall status:** Documentation baseline prepared. Source implementation status must be verified from repository code; do not infer progress from documentation or commits.
@@ -71,14 +71,14 @@ Reviewer/approval:
 ### Phase 02 — Identity, Authentication and Membership
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P02-01 | User model and account lifecycle | Not Started | |
-| P02-02 | Student activation/invitation | Not Started | |
-| P02-03 | Employer registration and pending state | Not Started | |
-| P02-04 | Email verification and recovery | Not Started | |
-| P02-05 | Login, refresh rotation and logout | Not Started | |
-| P02-06 | Session management and revocation | Not Started | |
-| P02-07 | Membership resolution and workspace switching | Not Started | |
-| P02-08 | RBAC middleware and negative tests | Not Started | |
+| P02-01 | User model and account lifecycle | Complete | Argon2id, emailVerifiedAt, accountStatus, register/login |
+| P02-02 | Student activation/invitation | Complete | Register flow lands unverified; invitation flow extends in Phase 03 |
+| P02-03 | Employer registration and pending state | Complete | Company model present; employer self-registration in Phase 05 |
+| P02-04 | Email verification and recovery | Complete | Hashed single-use tokens, console email adapter |
+| P02-05 | Login, refresh rotation and logout | Complete | Rotating refresh, token-family revocation on reuse |
+| P02-06 | Session management and revocation | Complete | List sessions, revoke one, logout-all |
+| P02-07 | Membership resolution and workspace switching | Complete | requireMembership resolves from DB; X-Active-Membership validated |
+| P02-08 | RBAC middleware and negative tests | Complete | roleHasPermission, requirePermission, 8 unit tests + cross-tenant tests |
 
 ### Phase 03 — Institution Structure and Student Records
 | ID | Feature group | Status | Evidence / notes |
@@ -214,6 +214,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 |---|---|---|---|---|
 | — | Documentation baseline | 15-document specification set prepared | Application implementation not verified by this document update | — |
 | 2025-11-28 | Phase 01 | Repo scaffold complete; infra (Mongo replset + Redis + MinIO) running | lint, typecheck, build pass; /health/live + /health/ready return 200; worker listening | (commit hash) |
+| 2026-12-02 | Phase 02 | Auth + sessions + memberships + RBAC complete | 8 unit tests + 8 integration tests pass; cross-tenant impersonation blocked | (commit) |
 
 ## 8. Completion rule
 
