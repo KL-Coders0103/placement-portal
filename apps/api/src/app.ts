@@ -14,6 +14,7 @@ import { studentProfileRouter } from './routes/student/profile.routes.js';
 import { adminStudentsRouter } from './routes/admin/students.routes.js';
 import { studentReviewRequestsRouter } from './routes/student/review-requests.routes.js';
 import { adminReviewRequestsRouter } from './routes/admin/review-requests.routes.js';
+import { adminImportsRouter } from './routes/admin/imports.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -44,6 +45,7 @@ export function createApp(): Express {
   api.use('/admin', academicAdminRouter());
   api.use('/admin/policies', policiesAdminRouter());
   api.use('/admin/students', adminStudentsRouter());
+  api.use('/admin/imports', adminImportsRouter());
   app.use(env.API_PREFIX, api);
 
   app.use(notFoundHandler);

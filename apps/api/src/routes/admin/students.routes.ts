@@ -37,11 +37,31 @@ export function adminStudentsRouter(): Router {
         throw new AppError(ErrorCode.FORBIDDEN, 'Institution context required.', HttpStatus.FORBIDDEN);
       }
       const limit = Math.min(Number(req.query.limit ?? 25), 100);
-      const docs = await StudentProfileModel.find({ institutionId })
+      const q = req.query.q;
+      const cohortId = req.query.cohortId;
+
+      const filter: Record<string, unknown> = { institutionId };
+
+      if (typeof q === 'string' && q.trim().length > 0) {
+        const term = q.trim();
+        // Case-insensitive search across name + student number
+        filter.$or = [
+          { 'personal.firstName': { $regex: term, $options: 'i' } },
+          { 'personal.lastName': { $regex: term, $options: 'i' } },
+          { studentNumber: { $regex: term, $options: 'i' } },
+        ];
+      }
+
+      if (typeof cohortId === 'string' && Types.ObjectId.isValid(cohortId)) {
+        filter['academic.cohortId'] = new Types.ObjectId(cohortId);
+      }
+
+      const docs = await StudentProfileModel.find(filter)
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean()
         .exec();
+
       res.json({
         success: true,
         data: { students: docs },
