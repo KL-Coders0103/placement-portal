@@ -1,16 +1,18 @@
 /**
- * Synthetic dev seed script.
+ * Synthetic dev seed.
  *
  * Creates:
- *   - 1 institution ("Test University")
- *   - 1 company ("Test Corp")
- *   - 1 placement admin user + membership
- *   - 1 student user + membership
- *   - 1 recruiter user + membership
- *   - 1 user with memberships in BOTH institution A and B (for multi-tenant test)
- *   - 1 second institution ("Other University") for cross-tenant tests
+ *   - 2 institutions
+ *   - 1 company
+ *   - 4 users + 5 memberships
+ *   - Full academic structure for Test University:
+ *       - Academic year 2024-2025
+ *       - 2 programs (BTECH-CSE, BTECH-ECE)
+ *       - 2 departments (CSE, ECE)
+ *       - 2 cohorts (CSE 2025, ECE 2025)
+ *   - One active institution policy for Test University
  *
- * All accounts share password: CorrectHorse9!
+ * Password for all accounts: CorrectHorse9!
  * Never runs in production.
  */
 import mongoose from 'mongoose';
@@ -18,6 +20,11 @@ import { UserModel, normalizeEmail } from '../apps/api/src/modules/users/user.mo
 import { InstitutionModel } from '../apps/api/src/modules/institutions/institution.model.js';
 import { CompanyModel } from '../apps/api/src/modules/companies/company.model.js';
 import { MembershipModel } from '../apps/api/src/modules/memberships/membership.model.js';
+import { AcademicYearModel } from '../apps/api/src/modules/academic/academic-year.model.js';
+import { ProgramModel } from '../apps/api/src/modules/academic/program.model.js';
+import { DepartmentModel } from '../apps/api/src/modules/academic/department.model.js';
+import { CohortModel } from '../apps/api/src/modules/academic/cohort.model.js';
+import { InstitutionPolicyModel } from '../apps/api/src/modules/policies/institution-policy.model.js';
 import { hashPassword } from '../apps/api/src/lib/password.js';
 
 const MONGO_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/placementPortal?replicaSet=rs0&directConnection=true';
@@ -29,13 +36,8 @@ async function upsertUser(email: string, displayName: string) {
   if (existing) return existing;
   const passwordHash = await hashPassword(PASSWORD);
   return UserModel.create({
-    email,
-    normalizedEmail,
-    passwordHash,
-    displayName,
-    emailVerifiedAt: new Date(),
-    accountStatus: 'active',
-    lastLoginAt: null,
+    email, normalizedEmail, passwordHash, displayName,
+    emailVerifiedAt: new Date(), accountStatus: 'active', lastLoginAt: null,
   });
 }
 
@@ -50,7 +52,6 @@ async function main(): Promise<void> {
   await mongoose.connect(MONGO_URI);
   console.log('[seed:dev] Connected.');
 
-  // Institutions
   const testUni =
     (await InstitutionModel.findOne({ slug: 'test-university' }).exec()) ??
     (await InstitutionModel.create({ slug: 'test-university', name: 'Test University', timezone: 'Asia/Kolkata', status: 'active' }));
@@ -59,25 +60,16 @@ async function main(): Promise<void> {
     (await InstitutionModel.findOne({ slug: 'other-university' }).exec()) ??
     (await InstitutionModel.create({ slug: 'other-university', name: 'Other University', timezone: 'Asia/Kolkata', status: 'active' }));
 
-  // Company
   const testCorp =
     (await CompanyModel.findOne({ name: 'Test Corp' }).exec()) ??
     (await CompanyModel.create({ name: 'Test Corp', normalizedDomain: 'testcorp.example', status: 'active' }));
 
-  // Users
   const admin = await upsertUser('admin@test-university.example', 'Placement Admin');
   const student = await upsertUser('student@test-university.example', 'Test Student');
   const recruiter = await upsertUser('recruiter@testcorp.example', 'Test Recruiter');
   const crossTenant = await upsertUser('cross@example.com', 'Cross Tenant User');
 
-  // Memberships
-  async function ensureMembership(
-    userId: mongoose.Types.ObjectId,
-    scope: 'institution' | 'company',
-    institutionId: mongoose.Types.ObjectId | null,
-    companyId: mongoose.Types.ObjectId | null,
-    role: string,
-  ) {
+  async function ensureMembership(userId: mongoose.Types.ObjectId, scope: 'institution' | 'company', institutionId: mongoose.Types.ObjectId | null, companyId: mongoose.Types.ObjectId | null, role: string) {
     const filter: Record<string, unknown> = { userId, role };
     if (institutionId) filter.institutionId = institutionId;
     if (companyId) filter.companyId = companyId;
@@ -89,16 +81,95 @@ async function main(): Promise<void> {
   await ensureMembership(admin._id as mongoose.Types.ObjectId, 'institution', testUni._id as mongoose.Types.ObjectId, null, 'placement_admin');
   await ensureMembership(student._id as mongoose.Types.ObjectId, 'institution', testUni._id as mongoose.Types.ObjectId, null, 'student');
   await ensureMembership(recruiter._id as mongoose.Types.ObjectId, 'company', null, testCorp._id as mongoose.Types.ObjectId, 'recruiter');
-
-  // Cross-tenant user: admin at test-uni AND director at other-uni
   await ensureMembership(crossTenant._id as mongoose.Types.ObjectId, 'institution', testUni._id as mongoose.Types.ObjectId, null, 'placement_admin');
   await ensureMembership(crossTenant._id as mongoose.Types.ObjectId, 'institution', otherUni._id as mongoose.Types.ObjectId, null, 'placement_director');
+
+  // Academic structure for Test University
+  const academicYear =
+    (await AcademicYearModel.findOne({ institutionId: testUni._id, label: '2024-2025' }).exec()) ??
+    (await AcademicYearModel.create({
+      institutionId: testUni._id,
+      label: '2024-2025',
+      startsAt: new Date('2024-07-01'),
+      endsAt: new Date('2025-06-30'),
+      status: 'active',
+    }));
+
+  const cseDept =
+    (await DepartmentModel.findOne({ institutionId: testUni._id, code: 'CSE' }).exec()) ??
+    (await DepartmentModel.create({ institutionId: testUni._id, code: 'CSE', name: 'Computer Science & Engineering', status: 'active' }));
+
+  const eceDept =
+    (await DepartmentModel.findOne({ institutionId: testUni._id, code: 'ECE' }).exec()) ??
+    (await DepartmentModel.create({ institutionId: testUni._id, code: 'ECE', name: 'Electronics & Communication Engineering', status: 'active' }));
+
+  const btechCse =
+    (await ProgramModel.findOne({ institutionId: testUni._id, code: 'BTECH-CSE' }).exec()) ??
+    (await ProgramModel.create({ institutionId: testUni._id, code: 'BTECH-CSE', name: 'B.Tech Computer Science', degree: 'B.Tech', status: 'active' }));
+
+  const btechEce =
+    (await ProgramModel.findOne({ institutionId: testUni._id, code: 'BTECH-ECE' }).exec()) ??
+    (await ProgramModel.create({ institutionId: testUni._id, code: 'BTECH-ECE', name: 'B.Tech Electronics', degree: 'B.Tech', status: 'active' }));
+
+  await CohortModel.findOneAndUpdate(
+    { institutionId: testUni._id, academicYearId: academicYear._id, programId: btechCse._id, departmentId: cseDept._id, section: null },
+    { $setOnInsert: { graduationYear: 2025, status: 'active' } },
+    { upsert: true, new: true },
+  );
+
+  await CohortModel.findOneAndUpdate(
+    { institutionId: testUni._id, academicYearId: academicYear._id, programId: btechEce._id, departmentId: eceDept._id, section: null },
+    { $setOnInsert: { graduationYear: 2025, status: 'active' } },
+    { upsert: true, new: true },
+  );
+
+  // Policy — only if none exists yet
+  const existingPolicy = await InstitutionPolicyModel.findOne({ institutionId: testUni._id }).lean();
+  if (!existingPolicy) {
+    await InstitutionPolicyModel.create({
+      institutionId: testUni._id,
+      version: 1,
+      effectiveFrom: new Date('2024-07-01'),
+      eligibility: {
+        cgpaScale: '10',
+        minimumCgpa: 6.0,
+        allowActiveBacklogs: true,
+        maximumActiveBacklogs: 2,
+        allowHistoricalBacklogs: true,
+        graduationYearsAllowed: [2025, 2026],
+      },
+      profileRequirements: {
+        requireStudentNumber: true,
+        requireCgpa: true,
+        requireResume: true,
+        requiredSections: ['personal', 'academic'],
+      },
+      applicationRules: {
+        maximumActiveApplications: 10,
+        withdrawalAllowedBeforeDeadlineHours: 24,
+        offerAcceptanceClosesOtherApplications: false,
+      },
+      recruiterVisibility: {
+        canSeeContact: false,
+        canSeeCgpa: true,
+        canSeeBacklogs: true,
+        canSeeResume: true,
+      },
+      retention: {
+        resumeRetentionDays: 365,
+        applicationRetentionDays: 730,
+        auditRetentionDays: 1825,
+      },
+      createdBy: admin._id,
+    });
+  }
 
   console.log('[seed:dev] Done. Test accounts (password: ' + PASSWORD + '):');
   console.log('  - admin@test-university.example     (placement_admin @ Test University)');
   console.log('  - student@test-university.example   (student @ Test University)');
   console.log('  - recruiter@testcorp.example        (recruiter @ Test Corp)');
   console.log('  - cross@example.com                 (admin @ Test Uni + director @ Other Uni)');
+  console.log('Academic structure seeded: 1 year, 2 departments, 2 programs, 2 cohorts, 1 policy.');
 
   await mongoose.disconnect();
 }

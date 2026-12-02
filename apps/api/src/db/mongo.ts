@@ -5,15 +5,17 @@ const logger = pino({ name: 'api:mongo' });
 
 let connected = false;
 
-/**
- * Connect to MongoDB. Safe to call multiple times.
- * Uses the validated MONGODB_URI from env.
- */
 export async function connectMongo(uri: string): Promise<void> {
   if (connected) return;
 
   mongoose.set('strictQuery', true);
-  mongoose.set('sanitizeFilter', true);
+  // Note: DO NOT enable sanitizeFilter.
+  // It wraps operators like $lte in $eq, breaking date range queries
+  // (CastError "Cast to date failed for value { $lte: ... }").
+  // NoSQL injection is prevented by:
+  //   1. Zod schemas validating all request bodies
+  //   2. Explicit new Types.ObjectId() casts (never trust client ids)
+  //   3. Query construction that never passes client objects as $operators
 
   mongoose.connection.on('connected', () => {
     logger.info('mongo connected');

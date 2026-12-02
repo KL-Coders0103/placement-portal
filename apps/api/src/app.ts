@@ -8,6 +8,8 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.routes.js';
 import { membershipsRouter } from './routes/memberships.routes.js';
 import { getEnv } from './env.js';
+import { academicAdminRouter } from './routes/admin/academic.routes.js';
+import { policiesAdminRouter } from './routes/admin/policies.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -30,6 +32,9 @@ export function createApp(): Express {
   api.use('/health', healthRouter());
   api.use('/auth', authRouter());
   api.use('/memberships', membershipsRouter());
+
+  api.use('/admin', academicAdminRouter());
+  api.use('/admin/policies', policiesAdminRouter());
   app.use(env.API_PREFIX, api);
 
   app.use(notFoundHandler);

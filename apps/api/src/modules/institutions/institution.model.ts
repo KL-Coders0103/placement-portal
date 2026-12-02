@@ -1,16 +1,12 @@
 import mongoose, { Schema, type Model } from 'mongoose';
 
-/**
- * Institution (tenant root).
- *
- * Minimal model for Phase 02D. Phase 03 extends with academic years,
- * programs, departments, cohorts and policies.
- */
 export interface InstitutionDocument {
   _id: mongoose.Types.ObjectId;
   slug: string;
   name: string;
   timezone: string;
+  domainAllowlist: string[];
+  contactEmail: string | null;
   status: 'active' | 'suspended';
   createdAt: Date;
   updatedAt: Date;
@@ -21,6 +17,8 @@ const InstitutionSchema = new Schema<InstitutionDocument>(
     slug: { type: String, required: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     timezone: { type: String, required: true, default: 'Asia/Kolkata' },
+    domainAllowlist: { type: [String], default: [] },
+    contactEmail: { type: String, default: null, lowercase: true, trim: true },
     status: { type: String, required: true, enum: ['active', 'suspended'], default: 'active' },
   },
   { timestamps: true, collection: 'institutions', versionKey: false },
