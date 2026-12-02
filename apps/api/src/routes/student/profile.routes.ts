@@ -11,6 +11,8 @@ import {
   getRecruiterVisibleProfile,
   getVerifications,
 } from '../../modules/students/student-profile.service.js';
+import { computeCompleteness } from '../../modules/students/profile-completeness.service.js';
+import { getActivePolicy } from '../../modules/policies/policy.service.js';
 
 export function studentProfileRouter(): Router {
   const router = Router();
@@ -77,6 +79,30 @@ export function studentProfileRouter(): Router {
         res.json({
           success: true,
           data: { preview },
+          meta: { requestId: req.requestId ?? 'unknown' },
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * GET /student/profile/completeness — profile completeness breakdown.
+   */
+  router.get(
+    '/completeness',
+    requireAuth,
+    requireMembership(),
+    requireOwnStudentProfile(),
+    async (req, res, next) => {
+      try {
+        const profile = req.studentProfile!;
+        const policy = await getActivePolicy(String(profile.institutionId));
+        const completeness = computeCompleteness(profile.toObject(), policy);
+        res.json({
+          success: true,
+          data: { completeness },
           meta: { requestId: req.requestId ?? 'unknown' },
         });
       } catch (err) {
