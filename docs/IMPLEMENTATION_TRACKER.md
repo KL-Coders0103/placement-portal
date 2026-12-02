@@ -47,10 +47,10 @@ Reviewer/approval:
 |---|---:|
 | Phases | 14 |
 | Complete | 2 |
-| In Progress | 0 |
+| In Progress | 1 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 12 |
+| Not Started | 10 |
 | Deferred | 1 |
 
 **Overall status:** Documentation baseline prepared. Source implementation status must be verified from repository code; do not infer progress from documentation or commits.
@@ -83,13 +83,13 @@ Reviewer/approval:
 ### Phase 03 — Institution Structure and Student Records
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P03-01 | Institution and academic year | Not Started | |
-| P03-02 | Programs, departments and cohorts | Not Started | |
-| P03-03 | Versioned institution policies | Not Started | |
-| P03-04 | Student invitations and roster import | Not Started | |
-| P03-05 | Student directory and profile | Not Started | |
-| P03-06 | Academic verification and correction requests | Not Started | |
-| P03-07 | Profile completeness | Not Started | |
+| P03-01 | Institution and academic year | Complete | AcademicYearModel + activate endpoint |
+| P03-02 | Programs, departments and cohorts | Complete | 3 models + CRUD endpoints |
+| P03-03 | Versioned institution policies | Complete | Immutable versions, active lookup |
+| P03-04 | Student invitations and roster import | Not Started | Batch 3D |
+| P03-05 | Student directory and profile | Not Started | Batches 3B/3D |
+| P03-06 | Academic verification and correction requests | Not Started | Batch 3C |
+| P03-07 | Profile completeness | Not Started | Batch 3C |
 
 ### Phase 04 — Resume Vault and Private Documents
 | ID | Feature group | Status | Evidence / notes |
@@ -215,6 +215,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | — | Documentation baseline | 15-document specification set prepared | Application implementation not verified by this document update | — |
 | 2025-11-28 | Phase 01 | Repo scaffold complete; infra (Mongo replset + Redis + MinIO) running | lint, typecheck, build pass; /health/live + /health/ready return 200; worker listening | (commit hash) |
 | 2026-12-02 | Phase 02 | Auth + sessions + memberships + RBAC complete | 8 unit tests + 8 integration tests pass; cross-tenant impersonation blocked | (commit) |
+| 2026-12-02 | Phase 03A | Academic structure + versioned policies | All 8 endpoint tests pass; sanitizeFilter bug fixed | (commit) |
 
 ## 8. Completion rule
 
