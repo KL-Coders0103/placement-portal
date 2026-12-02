@@ -87,7 +87,7 @@ Reviewer/approval:
 | P03-02 | Programs, departments and cohorts | Complete | 3 models + CRUD endpoints |
 | P03-03 | Versioned institution policies | Complete | Immutable versions, active lookup |
 | P03-04 | Student invitations and roster import | Not Started | Batch 3D |
-| P03-05 | Student directory and profile | Not Started | Batches 3B/3D |
+| P03-05 | Student directory and profile | In Progress | 3B: profile model, verification state, DTO projection complete |
 | P03-06 | Academic verification and correction requests | Not Started | Batch 3C |
 | P03-07 | Profile completeness | Not Started | Batch 3C |
 
@@ -216,6 +216,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2025-11-28 | Phase 01 | Repo scaffold complete; infra (Mongo replset + Redis + MinIO) running | lint, typecheck, build pass; /health/live + /health/ready return 200; worker listening | (commit hash) |
 | 2026-12-02 | Phase 02 | Auth + sessions + memberships + RBAC complete | 8 unit tests + 8 integration tests pass; cross-tenant impersonation blocked | (commit) |
 | 2026-12-02 | Phase 03A | Academic structure + versioned policies | All 8 endpoint tests pass; sanitizeFilter bug fixed | (commit) |
+| 2026-12-02 | Phase 03B | Student profiles + per-field verification | 9 tests pass (profile CRUD, policy-driven preview, verification, cross-tenant denial) | (commit) |
 
 ## 8. Completion rule
 
