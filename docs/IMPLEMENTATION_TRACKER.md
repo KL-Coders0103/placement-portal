@@ -46,14 +46,14 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 2 |
-| In Progress | 1 |
+| Complete | 3 |
+| In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
 | Not Started | 10 |
 | Deferred | 1 |
 
-**Overall status:** Documentation baseline prepared. Source implementation status must be verified from repository code; do not infer progress from documentation or commits.
+**Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
 
 ## 4. Phase tracker
 
@@ -83,13 +83,13 @@ Reviewer/approval:
 ### Phase 03 — Institution Structure and Student Records
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P03-01 | Institution and academic year | Complete | AcademicYearModel + activate endpoint |
-| P03-02 | Programs, departments and cohorts | Complete | 3 models + CRUD endpoints |
-| P03-03 | Versioned institution policies | Complete | Immutable versions, active lookup |
-| P03-04 | Student invitations and roster import | Not Started | Batch 3D |
-| P03-05 | Student directory and profile | In Progress | 3B: profile model, verification state, DTO projection complete |
-| P03-06 | Academic verification and correction requests | Complete | 3C: per-field-group verification + review request workflow |
-| P03-07 | Profile completeness | Complete | Computed from active policy's profileRequirements |
+| P03-01 | Institution and academic year | Complete | Batch 3A |
+| P03-02 | Programs, departments and cohorts | Complete | Batch 3A |
+| P03-03 | Versioned institution policies | Complete | Batch 3A |
+| P03-04 | Student invitations and roster import | Complete | Batch 3D (CSV staged import + idempotent commit) |
+| P03-05 | Student directory and profile | Complete | Batches 3B/3D (profile CRUD, per-field verification, search, cohort filter) |
+| P03-06 | Academic verification and correction requests | Complete | Batch 3C (verify field groups + review request approve/reject) |
+| P03-07 | Profile completeness | Complete | Batch 3C (computed from active policy) |
 
 ### Phase 04 — Resume Vault and Private Documents
 | ID | Feature group | Status | Evidence / notes |
@@ -218,6 +218,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-02 | Phase 03A | Academic structure + versioned policies | All 8 endpoint tests pass; sanitizeFilter bug fixed | (commit) |
 | 2026-12-02 | Phase 03B | Student profiles + per-field verification | 9 tests pass (profile CRUD, policy-driven preview, verification, cross-tenant denial) | (commit) |
 | 2026-12-02 | Phase 03C | Completeness + correction requests | 11 tests pass (completeness, verified-field correction, approve/reject, audit) | (commit) |
+| 2026-12-02 | Phase 03D | Student directory + CSV import | 10 tests pass (stage, preview, commit, idempotent re-commit, search, CSV injection defense, audit) | (commit) |
 
 ## 8. Completion rule
 
