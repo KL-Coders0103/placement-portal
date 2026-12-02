@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file=../../.env dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"(tests added in Phase 02)\" && exit 0"
+    "test": "vitest run"
   },
   "dependencies": {
     "@placement/shared": "*",
@@ -32,6 +32,7 @@
     "tsx": "4.19.1",
     "typescript": "5.6.3",
     "@types/cookie-parser": "1.4.7",
-    "@types/jsonwebtoken": "9.0.7"
+    "@types/jsonwebtoken": "9.0.7",
+    "vitest": "2.1.3"
   }
 }

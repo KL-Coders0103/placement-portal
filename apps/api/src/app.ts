@@ -6,6 +6,7 @@ import { requestId } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.routes.js';
+import { membershipsRouter } from './routes/memberships.routes.js';
 import { getEnv } from './env.js';
 
 export function createApp(): Express {
@@ -28,6 +29,7 @@ export function createApp(): Express {
   const api = express.Router();
   api.use('/health', healthRouter());
   api.use('/auth', authRouter());
+  api.use('/memberships', membershipsRouter());
   app.use(env.API_PREFIX, api);
 
   app.use(notFoundHandler);

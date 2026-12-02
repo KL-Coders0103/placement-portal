@@ -172,9 +172,40 @@ export function authRouter(): Router {
       const userId = req.auth?.sub;
       if (!userId) throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
       const user = await getMe(userId);
+
+      // Also resolve active memberships so the client can render the workspace picker.
+      const { MembershipModel } = await import('../modules/memberships/membership.model.js');
+      const { Types } = await import('mongoose');
+      const memberships = await MembershipModel.find({
+        userId: new Types.ObjectId(userId),
+        status: 'active',
+      })
+        .populate('institutionId', 'name slug')
+        .populate('companyId', 'name')
+        .lean()
+        .exec();
+
+      const membershipsData = memberships.map((m) => ({
+        id: String(m._id),
+        scope: m.scope,
+        role: m.role,
+        institution: m.institutionId
+          ? {
+              id: String((m.institutionId as unknown as { _id: unknown })._id),
+              name: (m.institutionId as unknown as { name: string }).name,
+            }
+          : null,
+        company: m.companyId
+          ? {
+              id: String((m.companyId as unknown as { _id: unknown })._id),
+              name: (m.companyId as unknown as { name: string }).name,
+            }
+          : null,
+      }));
+
       res.status(HttpStatus.OK).json({
         success: true,
-        data: { user },
+        data: { user, memberships: membershipsData },
         meta: { requestId: req.requestId ?? 'unknown' },
       });
     } catch (err) {
