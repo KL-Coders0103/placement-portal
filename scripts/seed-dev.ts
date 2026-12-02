@@ -26,6 +26,7 @@ import { DepartmentModel } from '../apps/api/src/modules/academic/department.mod
 import { CohortModel } from '../apps/api/src/modules/academic/cohort.model.js';
 import { InstitutionPolicyModel } from '../apps/api/src/modules/policies/institution-policy.model.js';
 import { hashPassword } from '../apps/api/src/lib/password.js';
+import { StudentProfileModel } from '../apps/api/src/modules/students/student-profile.model.js';
 
 const MONGO_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/placementPortal?replicaSet=rs0&directConnection=true';
 const PASSWORD = 'CorrectHorse9!';
@@ -83,7 +84,6 @@ async function main(): Promise<void> {
   await ensureMembership(recruiter._id as mongoose.Types.ObjectId, 'company', null, testCorp._id as mongoose.Types.ObjectId, 'recruiter');
   await ensureMembership(crossTenant._id as mongoose.Types.ObjectId, 'institution', testUni._id as mongoose.Types.ObjectId, null, 'placement_admin');
   await ensureMembership(crossTenant._id as mongoose.Types.ObjectId, 'institution', otherUni._id as mongoose.Types.ObjectId, null, 'placement_director');
-
   // Academic structure for Test University
   const academicYear =
     (await AcademicYearModel.findOne({ institutionId: testUni._id, label: '2024-2025' }).exec()) ??
@@ -110,6 +110,64 @@ async function main(): Promise<void> {
   const btechEce =
     (await ProgramModel.findOne({ institutionId: testUni._id, code: 'BTECH-ECE' }).exec()) ??
     (await ProgramModel.create({ institutionId: testUni._id, code: 'BTECH-ECE', name: 'B.Tech Electronics', degree: 'B.Tech', status: 'active' }));
+
+  // Student profiles  // Student profile for the test student
+  const studentMembership = await MembershipModel.findOne({
+    userId: student._id,
+    role: 'student',
+  }).exec();
+
+  if (studentMembership) {
+    const existingProfile = await StudentProfileModel.findOne({
+      userId: student._id,
+      institutionId: testUni._id,
+    }).exec();
+    if (!existingProfile) {
+      await StudentProfileModel.create({
+        userId: student._id,
+        institutionId: testUni._id,
+        membershipId: studentMembership._id,
+        studentNumber: 'STU2025001',
+        personal: {
+          firstName: 'Test',
+          lastName: 'Student',
+          phone: '+91-9000000001',
+          dateOfBirth: new Date('2003-01-15'),
+          address: 'Hostel A, Test University',
+        },
+        academic: {
+          programId: btechCse._id,
+          departmentId: cseDept._id,
+          cohortId: null,
+          graduationYear: 2025,
+          cgpa: { value: 8.5, scale: '10' },
+          backlogs: { active: 0, historical: 0 },
+        },
+        skills: [
+          { name: 'TypeScript', level: 'advanced' },
+          { name: 'React', level: 'intermediate' },
+        ],
+        projects: [
+          {
+            title: 'Campus Events App',
+            description: 'A React app for browsing campus events',
+            link: null,
+            techStack: ['React', 'Node.js'],
+          },
+        ],
+        experiences: [],
+        certifications: [],
+        preferences: {
+          opportunityTypes: ['internship', 'full_time'],
+          preferredLocations: ['Bengaluru', 'Hyderabad'],
+          workModes: ['hybrid', 'onsite'],
+        },
+        profileVersion: 1,
+        recruiterVisibleFieldsVersion: 1,
+        status: 'active',
+      });
+    }
+  }
 
   await CohortModel.findOneAndUpdate(
     { institutionId: testUni._id, academicYearId: academicYear._id, programId: btechCse._id, departmentId: cseDept._id, section: null },
