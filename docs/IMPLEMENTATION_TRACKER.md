@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 5 |
+| Complete | 6 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 8 |
+| Not Started | 7 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -112,12 +112,12 @@ Reviewer/approval:
 ### Phase 06 — Opportunity Management and Approval
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P06-01 | Opportunity schema and draft CRUD | Not Started | |
-| P06-02 | Eligibility criteria and cohort visibility | Not Started | |
-| P06-03 | Recruiter submit-for-review | Not Started | |
-| P06-04 | Admin review/approve/request changes/reject | Not Started | |
-| P06-05 | Publish, pause, close and archive | Not Started | |
-| P06-06 | Student opportunity discovery | Not Started | |
+| P06-01 | Opportunity schema and draft CRUD | Complete | Full content model, draft/submit/edit restrictions |
+| P06-02 | Eligibility criteria and cohort visibility | Complete | Structured criteria + validated cohort membership |
+| P06-03 | Recruiter submit-for-review | Complete | draft/changes_requested → submitted |
+| P06-04 | Admin review/approve/request changes/reject | Complete | Review decisions append to opportunityReviews |
+| P06-05 | Publish, pause, close and archive | Complete | State machine: published ↔ paused → closed |
+| P06-06 | Student opportunity discovery | Complete | Cohort-filtered, only published, deadline-aware |
 
 ### Phase 07 — Eligibility Engine and Discovery
 | ID | Feature group | Status | Evidence / notes |
@@ -221,6 +221,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-02 | Phase 03D | Student directory + CSV import | 10 tests pass (stage, preview, commit, idempotent re-commit, search, CSV injection defense, audit) | (commit) |
 | 2026-12-05 | Phase 04 | Private resume vault | All 8 tests pass (upload, scan, download, delete, audit); presigned URL signature fix | (commit) |
 | 2026-12-05 | Phase 05 | Employer onboarding + governance | 10 tests pass (registration, verification, invitation, team, suspension); dual-membership fix | (commit) |
+| 2026-12-05 | Phase 06 | Opportunity lifecycle + state machine | 10 tests pass (draft→submit→review→publish→student visibility→pause); Acme Corp seed fix | (commit) |
 
 ## 8. Completion rule
 
