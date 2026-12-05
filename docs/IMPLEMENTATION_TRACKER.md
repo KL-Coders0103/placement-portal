@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 3 |
+| Complete | 4 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 10 |
+| Not Started | 9 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -94,11 +94,11 @@ Reviewer/approval:
 ### Phase 04 — Resume Vault and Private Documents
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P04-01 | Private upload authorization | Not Started | |
-| P04-02 | File validation, quarantine and scan | Not Started | |
-| P04-03 | Resume versions and metadata | Not Started | |
-| P04-04 | Authorized preview/download/delete | Not Started | |
-| P04-05 | Offer document storage | Not Started | |
+| P04-01 | Private upload authorization | Complete | presigned PUT, 5-min expiry, server-generated objectKey |
+| P04-02 | File validation, quarantine and scan | Complete | Mock scan (magic-byte PDF check), queue + inline scan |
+| P04-03 | Resume versions and metadata | Complete | version, label, isDefault, max 20 per user |
+| P04-04 | Authorized preview/download/delete | Complete | presigned GET only after scan-clean + ownership |
+| P04-05 | Offer document storage | Deferred | Same storage adapter ready; Phase 10 will wire offer docs |
 
 ### Phase 05 — Employer Onboarding and Company Governance
 | ID | Feature group | Status | Evidence / notes |
@@ -219,6 +219,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-02 | Phase 03B | Student profiles + per-field verification | 9 tests pass (profile CRUD, policy-driven preview, verification, cross-tenant denial) | (commit) |
 | 2026-12-02 | Phase 03C | Completeness + correction requests | 11 tests pass (completeness, verified-field correction, approve/reject, audit) | (commit) |
 | 2026-12-02 | Phase 03D | Student directory + CSV import | 10 tests pass (stage, preview, commit, idempotent re-commit, search, CSV injection defense, audit) | (commit) |
+| 2026-12-05 | Phase 04 | Private resume vault | All 8 tests pass (upload, scan, download, delete, audit); presigned URL signature fix | (commit) |
 
 ## 8. Completion rule
 
