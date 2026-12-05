@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 6 |
+| Complete | 7 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 7 |
+| Not Started | 6 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -122,11 +122,11 @@ Reviewer/approval:
 ### Phase 07 — Eligibility Engine and Discovery
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P07-01 | Policy and criteria versioning | Not Started | |
-| P07-02 | Eligibility evaluator and reason codes | Not Started | |
-| P07-03 | Missing/unverified data handling | Not Started | |
-| P07-04 | Evaluation history and override audit | Not Started | |
-| P07-05 | Student filters and eligibility explanation | Not Started | |
+| P07-01 | Policy and criteria versioning | Complete | Evaluation records criteriaVersion + policyVersion |
+| P07-02 | Eligibility evaluator and reason codes | Complete | Pure function, 14 stable codes, 10 unit tests |
+| P07-03 | Missing/unverified data handling | Complete | Missing data → NEEDS_REVIEW; scale mismatch → NEEDS_REVIEW |
+| P07-04 | Evaluation history and override audit | Complete | Append-only eligibilityEvaluations; override with reason |
+| P07-05 | Student filters and eligibility explanation | Complete | Per-criterion breakdown with labels + explanations |
 
 ### Phase 08 — Applications and Candidate Pipeline
 | ID | Feature group | Status | Evidence / notes |
@@ -222,6 +222,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-05 | Phase 04 | Private resume vault | All 8 tests pass (upload, scan, download, delete, audit); presigned URL signature fix | (commit) |
 | 2026-12-05 | Phase 05 | Employer onboarding + governance | 10 tests pass (registration, verification, invitation, team, suspension); dual-membership fix | (commit) |
 | 2026-12-05 | Phase 06 | Opportunity lifecycle + state machine | 10 tests pass (draft→submit→review→publish→student visibility→pause); Acme Corp seed fix | (commit) |
+| 2026-12-05 | Phase 07 | Eligibility engine + override | 18 unit tests pass; 8 integration tests pass; boundary cases covered | (commit) |
 
 ## 8. Completion rule
 
