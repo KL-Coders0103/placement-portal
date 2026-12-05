@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 4 |
+| Complete | 5 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 9 |
+| Not Started | 8 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -103,11 +103,11 @@ Reviewer/approval:
 ### Phase 05 — Employer Onboarding and Company Governance
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P05-01 | Company application/profile | Not Started | |
-| P05-02 | Company verification queue and decisions | Not Started | |
-| P05-03 | Company owner membership | Not Started | |
-| P05-04 | Recruiter invitation and acceptance | Not Started | |
-| P05-05 | Team roles, removal and audit | Not Started | |
+| P05-01 | Company application/profile | Complete | Public self-registration + profile CRUD |
+| P05-02 | Company verification queue and decisions | Complete | Admin queue + approve/reject/changes/suspend |
+| P05-03 | Company owner membership | Complete | Both CompanyMembership + general Membership created |
+| P05-04 | Recruiter invitation and acceptance | Complete | Hashed single-use tokens, 7-day expiry, user creation |
+| P05-05 | Team roles, removal and audit | Complete | Team list, member revoke (updates both memberships) |
 
 ### Phase 06 — Opportunity Management and Approval
 | ID | Feature group | Status | Evidence / notes |
@@ -220,6 +220,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-02 | Phase 03C | Completeness + correction requests | 11 tests pass (completeness, verified-field correction, approve/reject, audit) | (commit) |
 | 2026-12-02 | Phase 03D | Student directory + CSV import | 10 tests pass (stage, preview, commit, idempotent re-commit, search, CSV injection defense, audit) | (commit) |
 | 2026-12-05 | Phase 04 | Private resume vault | All 8 tests pass (upload, scan, download, delete, audit); presigned URL signature fix | (commit) |
+| 2026-12-05 | Phase 05 | Employer onboarding + governance | 10 tests pass (registration, verification, invitation, team, suspension); dual-membership fix | (commit) |
 
 ## 8. Completion rule
 
