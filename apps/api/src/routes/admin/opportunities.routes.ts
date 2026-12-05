@@ -132,5 +132,104 @@ export function adminOpportunitiesRouter(): Router {
     }
   });
 
+    /**
+   * POST /admin/opportunities/:id/override-eligibility/:studentProfileId
+   * Admin override of a student's eligibility with audit trail.
+   */
+  router.post(
+    '/:id/override-eligibility/:studentProfileId',
+    ...guard,
+    async (req, res, next) => {
+      try {
+        const institutionId = String(req.membership?.institutionId ?? '');
+        const adminUserId = req.auth?.sub;
+        if (!adminUserId) {
+          throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+        }
+        const oppId = req.params.id;
+        const profileId = req.params.studentProfileId;
+        if (
+          typeof oppId !== 'string' ||
+          !Types.ObjectId.isValid(oppId) ||
+          typeof profileId !== 'string' ||
+          !Types.ObjectId.isValid(profileId)
+        ) {
+          throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid id.', HttpStatus.BAD_REQUEST);
+        }
+        const { newResult, reason } = req.body as {
+          newResult?: 'ELIGIBLE' | 'INELIGIBLE';
+          reason?: string;
+        };
+        if (
+          (newResult !== 'ELIGIBLE' && newResult !== 'INELIGIBLE') ||
+          typeof reason !== 'string' ||
+          reason.trim().length === 0
+        ) {
+          throw new AppError(
+            ErrorCode.VALIDATION_ERROR,
+            'newResult (ELIGIBLE|INELIGIBLE) and reason are required.',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+
+        // Load opportunity + profile
+        const { OpportunityModel } = await import('../../modules/opportunities/opportunity.model.js');
+        const { StudentProfileModel } = await import('../../modules/students/student-profile.model.js');
+        const { getActivePolicy } = await import('../../modules/policies/policy.service.js');
+        const { overrideEligibility } = await import('../../modules/eligibility/eligibility.service.js');
+
+        const opportunity = await OpportunityModel.findOne({
+          _id: new Types.ObjectId(oppId),
+          institutionId: new Types.ObjectId(institutionId),
+        }).exec();
+        if (!opportunity) {
+          throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Opportunity not found.', HttpStatus.NOT_FOUND);
+        }
+        const profile = await StudentProfileModel.findOne({
+          _id: new Types.ObjectId(profileId),
+          institutionId: new Types.ObjectId(institutionId),
+        }).exec();
+        if (!profile) {
+          throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Student not found.', HttpStatus.NOT_FOUND);
+        }
+        const policy = await getActivePolicy(institutionId);
+
+        const record = await overrideEligibility(
+          institutionId,
+          oppId,
+          profileId,
+          adminUserId,
+          newResult,
+          reason,
+          opportunity,
+          profile,
+          policy,
+        );
+
+        await recordAudit(req, {
+          action: 'eligibility.override',
+          resourceType: 'eligibilityEvaluation',
+          resourceId: String(record._id),
+          outcome: 'success',
+          reason: `${newResult}: ${reason}`,
+        });
+
+        res.json({
+          success: true,
+          data: {
+            evaluation: {
+              result: record.result,
+              override: record.override,
+              criteria: record.breakdown,
+            },
+          },
+          meta: { requestId: req.requestId ?? 'unknown' },
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   return router;
 }

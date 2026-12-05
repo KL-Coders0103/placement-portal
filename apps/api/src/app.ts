@@ -23,6 +23,7 @@ import { employerTeamRouter } from './routes/employer/team.routes.js';
 import { employerOpportunitiesRouter } from './routes/employer/opportunities.routes.js';
 import { adminOpportunitiesRouter } from './routes/admin/opportunities.routes.js';
 import { studentOpportunitiesRouter } from './routes/student/opportunities.routes.js';
+import { studentEligibilityRouter } from './routes/student/eligibility.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -49,6 +50,7 @@ export function createApp(): Express {
   api.use('/student/profile', studentProfileRouter());
   api.use('/student/profile/review-requests', studentReviewRequestsRouter());
   api.use('/student/resumes', studentResumesRouter());
+  api.use('/student/opportunities', studentEligibilityRouter());
   api.use('/student/opportunities', studentOpportunitiesRouter());
   
   api.use('/employers', publicEmployerRouter());
