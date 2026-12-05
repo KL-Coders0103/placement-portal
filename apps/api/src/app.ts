@@ -15,6 +15,7 @@ import { adminStudentsRouter } from './routes/admin/students.routes.js';
 import { studentReviewRequestsRouter } from './routes/student/review-requests.routes.js';
 import { adminReviewRequestsRouter } from './routes/admin/review-requests.routes.js';
 import { adminImportsRouter } from './routes/admin/imports.routes.js';
+import { studentResumesRouter } from './routes/student/resumes.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -40,6 +41,7 @@ export function createApp(): Express {
   
   api.use('/student/profile', studentProfileRouter());
   api.use('/student/profile/review-requests', studentReviewRequestsRouter());
+  api.use('/student/resumes', studentResumesRouter());
   
   api.use('/admin/profile-review-requests', adminReviewRequestsRouter());
   api.use('/admin', academicAdminRouter());

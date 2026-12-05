@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { getEnv } from './env.js';
 import { connectMongo, disconnectMongo } from './db/mongo.js';
+import { initStorage } from './lib/storage.js';
 import { pino } from 'pino';
 
 const logger = pino({
@@ -11,6 +12,15 @@ const logger = pino({
 async function bootstrap(): Promise<void> {
   const env = getEnv();
   await connectMongo(env.MONGODB_URI);
+
+  initStorage({
+    endpoint: env.OBJECT_STORAGE_ENDPOINT,
+    bucket: env.OBJECT_STORAGE_BUCKET,
+    region: env.OBJECT_STORAGE_REGION,
+    forcePathStyle: env.OBJECT_STORAGE_FORCE_PATH_STYLE,
+    accessKey: env.OBJECT_STORAGE_ACCESS_KEY,
+    secretKey: env.OBJECT_STORAGE_SECRET_KEY,
+  });
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

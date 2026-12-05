@@ -12,19 +12,24 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.685.0",
+    "@aws-sdk/s3-request-presigner": "3.685.0",
     "@placement/shared": "*",
     "argon2": "0.41.1",
     "cookie-parser": "1.4.7",
     "cors": "2.8.5",
     "csv-parse": "5.5.6",
     "express": "5.0.1",
+    "file-type": "19.6.0",
     "helmet": "8.0.0",
     "jsonwebtoken": "9.0.2",
     "mongoose": "8.7.2",
     "multer": "1.4.5-lts.1",
     "pino": "9.5.0",
     "pino-http": "10.3.0",
-    "zod": "3.23.8"
+    "zod": "3.23.8",
+    "bullmq": "5.28.0",
+    "ioredis": "5.4.1"
   },
   "devDependencies": {
     "@types/cookie-parser": "1.4.7",
