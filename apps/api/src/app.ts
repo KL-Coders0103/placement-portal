@@ -16,6 +16,10 @@ import { studentReviewRequestsRouter } from './routes/student/review-requests.ro
 import { adminReviewRequestsRouter } from './routes/admin/review-requests.routes.js';
 import { adminImportsRouter } from './routes/admin/imports.routes.js';
 import { studentResumesRouter } from './routes/student/resumes.routes.js';
+import { publicEmployerRouter } from './routes/public/employer-register.routes.js';
+import { adminCompaniesRouter } from './routes/admin/companies.routes.js';
+import { employerCompanyRouter } from './routes/employer/company.routes.js';
+import { employerTeamRouter } from './routes/employer/team.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -43,8 +47,13 @@ export function createApp(): Express {
   api.use('/student/profile/review-requests', studentReviewRequestsRouter());
   api.use('/student/resumes', studentResumesRouter());
   
-  api.use('/admin/profile-review-requests', adminReviewRequestsRouter());
+  api.use('/employers', publicEmployerRouter());
+  api.use('/employer/company', employerCompanyRouter());
+  api.use('/employer/team', employerTeamRouter());
+  
   api.use('/admin', academicAdminRouter());
+  api.use('/admin/profile-review-requests', adminReviewRequestsRouter());
+  api.use('/admin/companies', adminCompaniesRouter());
   api.use('/admin/policies', policiesAdminRouter());
   api.use('/admin/students', adminStudentsRouter());
   api.use('/admin/imports', adminImportsRouter());
