@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 8 |
+| Complete | 9 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 5 |
+| Not Started | 4 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -141,11 +141,11 @@ Reviewer/approval:
 ### Phase 09 — Drives, Assessments and Interviews
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P09-01 | Drive and stage configuration | Not Started | |
-| P09-02 | Candidate stage progression | Not Started | |
-| P09-03 | Interview scheduling and timezone | Not Started | |
-| P09-04 | Candidate response/reschedule | Not Started | |
-| P09-05 | Attendance, outcomes and notifications | Not Started | |
+| P09-01 | Drive and stage configuration | Complete | Create drive with ordered stages, draft→active→closed |
+| P09-02 | Candidate stage progression | Complete | Append-only stageProgress, currentStageId advances on pass |
+| P09-03 | Interview scheduling and timezone | Complete | UTC + IANA timezone, conflict detection |
+| P09-04 | Candidate response/reschedule | Complete | confirm/decline/reschedule_requested, reschedule creates new interview + supersedes old |
+| P09-05 | Attendance, outcomes and notifications | Complete | completed/no_show recorded; notifications deferred to Phase 11 |
 
 ### Phase 10 — Offers and Placement Outcomes
 | ID | Feature group | Status | Evidence / notes |
@@ -224,6 +224,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-05 | Phase 06 | Opportunity lifecycle + state machine | 10 tests pass (draft→submit→review→publish→student visibility→pause); Acme Corp seed fix | (commit) |
 | 2026-12-05 | Phase 07 | Eligibility engine + override | 18 unit tests pass; 8 integration tests pass; boundary cases covered | (commit) |
 | 2026-12-05 | Phase 08 | Applications + pipeline | 11 tests pass; redaction verified; version conflict verified | (commit) |
+| 2026-12-06 | Phase 09 | Drives + interviews | 7 tests pass; conflict detection + reschedule history verified | (commit) |
 
 ## 8. Completion rule
 
