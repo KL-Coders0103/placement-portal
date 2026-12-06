@@ -27,6 +27,10 @@ import { studentEligibilityRouter } from './routes/student/eligibility.routes.js
 import { studentApplicationsRouter } from './routes/student/applications.routes.js';
 import { adminApplicationsRouter } from './routes/admin/applications.routes.js';
 import { employerApplicationsRouter } from './routes/employer/applications.routes.js';
+import { adminDrivesRouter } from './routes/admin/drives.routes.js';
+import { adminInterviewsRouter } from './routes/admin/interviews.routes.js';
+import { studentInterviewsRouter } from './routes/student/interviews.routes.js';
+import { employerInterviewsRouter } from './routes/employer/interviews.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -56,12 +60,14 @@ export function createApp(): Express {
   api.use('/student', studentApplicationsRouter());
   api.use('/student/opportunities', studentEligibilityRouter());
   api.use('/student/opportunities', studentOpportunitiesRouter());
+  api.use('/student/interviews', studentInterviewsRouter());
   
   api.use('/employers', publicEmployerRouter());
   api.use('/employer/company', employerCompanyRouter());
   api.use('/employer/team', employerTeamRouter());
   api.use('/employer/opportunities', employerOpportunitiesRouter());
   api.use('/employer/applications', employerApplicationsRouter());
+  api.use('/employer/interviews', employerInterviewsRouter());
   
   api.use('/admin', academicAdminRouter());
   api.use('/admin/profile-review-requests', adminReviewRequestsRouter());
@@ -71,6 +77,8 @@ export function createApp(): Express {
   api.use('/admin/imports', adminImportsRouter());
   api.use('/admin/opportunities', adminOpportunitiesRouter());
   api.use('/admin/applications', adminApplicationsRouter());
+  api.use('/admin/drives', adminDrivesRouter());
+  api.use('/admin/interviews', adminInterviewsRouter());
   app.use(env.API_PREFIX, api);
 
   app.use(notFoundHandler);

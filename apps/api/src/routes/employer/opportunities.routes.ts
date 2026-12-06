@@ -18,6 +18,8 @@ import {
   getCompanyOpportunity,
 } from '../../modules/opportunities/opportunity.service.js';
 import { recordAudit } from '../../lib/audit.js';
+import { createDriveSchema } from '../../modules/drives/drive.schemas.js';
+import { createDrive } from '../../modules/drives/drive.service.js';
 
 export function employerOpportunitiesRouter(): Router {
   const router = Router();
@@ -146,6 +148,37 @@ export function employerOpportunitiesRouter(): Router {
         data: { opportunity: opp.toObject() },
         meta: { requestId: req.requestId ?? 'unknown' },
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Add this route inside the router, before `return router;`
+  router.post('/:id/drives', ...guard, validateBody(createDriveSchema), async (req, res, next) => {
+    try {
+      const companyId = String(req.membership?.companyId ?? '');
+      const userId = req.auth?.sub;
+      if (!userId) {
+        throw new AppError(ErrorCode.AUTH_REQUIRED, 'Authentication required.', HttpStatus.UNAUTHORIZED);
+      }
+      const id = req.params.id;
+      if (typeof id !== 'string' || !Types.ObjectId.isValid(id)) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid id.', HttpStatus.BAD_REQUEST);
+      }
+      // Resolve institution from the opportunity
+      const { OpportunityModel: OM } = await import('../../modules/opportunities/opportunity.model.js');
+      const opp = await OM.findById(new Types.ObjectId(id)).lean();
+      if (!opp) {
+        throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Opportunity not found.', HttpStatus.NOT_FOUND);
+      }
+      const drive = await createDrive(companyId, String(opp.institutionId), userId, id, req.body);
+      await recordAudit(req, {
+        action: 'drive.create',
+        resourceType: 'drive',
+        resourceId: String(drive._id),
+        outcome: 'success',
+      });
+      res.status(HttpStatus.CREATED).json({ success: true, data: { drive: drive.toObject() }, meta: { requestId: req.requestId ?? 'unknown' } });
     } catch (err) {
       next(err);
     }
