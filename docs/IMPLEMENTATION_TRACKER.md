@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 10 |
+| Complete | 11 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 3 |
+| Not Started | 2 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -159,11 +159,11 @@ Reviewer/approval:
 ### Phase 11 — Notifications, Announcements and Dashboards
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P11-01 | In-app notification records | Not Started | |
-| P11-02 | Email adapter, retries and dedupe | Not Started | |
-| P11-03 | Institution announcements | Not Started | |
-| P11-04 | Student/admin/recruiter/reviewer dashboards | Not Started | |
-| P11-05 | Leadership aggregate dashboard | Not Started | |
+| P11-01 | In-app notification records | Complete | Persisted per recipient with dedupeKey |
+| P11-02 | Email adapter, retries and dedupe | Complete | BullMQ email queue + delivery records; console adapter in dev (real provider = OPEN-012) |
+| P11-03 | Institution announcements | Complete | Lifecycle + audience matching verified |
+| P11-04 | Student/admin/recruiter/reviewer dashboards | Complete | Role-aware /dashboard/summary |
+| P11-05 | Leadership aggregate dashboard | Complete | placementAdminDashboard serves director aggregate |
 
 ### Phase 12 — Reports, Exports and Governance
 | ID | Feature group | Status | Evidence / notes |
@@ -226,6 +226,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-05 | Phase 08 | Applications + pipeline | 11 tests pass; redaction verified; version conflict verified | (commit) |
 | 2026-12-06 | Phase 09 | Drives + interviews | 7 tests pass; conflict detection + reschedule history verified | (commit) |
 | 2026-12-07 | Phase 10 | Offers + placements | 9 tests pass; OFFERED vs ACCEPTED verified; placement outcome created | (commit) |
+| 2026-12-07 | Phase 11 | Notifications + announcements + dashboards | Wiring fires on domain actions; announcements filtered by cohort | (commit) |
 
 ## 8. Completion rule
 
