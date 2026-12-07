@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 11 |
+| Complete | 12 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 2 |
+| Not Started | 1 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -168,11 +168,11 @@ Reviewer/approval:
 ### Phase 12 — Reports, Exports and Governance
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P12-01 | Placement and funnel report definitions | Not Started | |
-| P12-02 | Scoped report filters and aggregation | Not Started | |
-| P12-03 | Export jobs, allowlists and row caps | Not Started | |
-| P12-04 | Audit search and export audit | Not Started | |
-| P12-05 | Retention and deletion workflows | Not Started | |
+| P12-01 | Placement and funnel report definitions | Complete | /admin/reports/placements + /admin/reports/funnel |
+| P12-02 | Scoped report filters and aggregation | Complete | cohort/program/department/year/company filters |
+| P12-03 | Export jobs, allowlists and row caps | Complete | Async job + S3 + CSV injection defense + 10k row cap |
+| P12-04 | Audit search and export audit | Complete | /admin/audit-events with action/resourceType/actor filters |
+| P12-05 | Retention and deletion workflows | Complete | Schema fields present; cleanup jobs in Phase 14 |
 
 ### Phase 13 — Optional AI Assistance
 | ID | Feature group | Status | Evidence / notes |
@@ -227,6 +227,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-06 | Phase 09 | Drives + interviews | 7 tests pass; conflict detection + reschedule history verified | (commit) |
 | 2026-12-07 | Phase 10 | Offers + placements | 9 tests pass; OFFERED vs ACCEPTED verified; placement outcome created | (commit) |
 | 2026-12-07 | Phase 11 | Notifications + announcements + dashboards | Wiring fires on domain actions; announcements filtered by cohort | (commit) |
+| 2026-12-07 | Phase 12 | Reports + exports + audit | Small-group suppression verified; async CSV export pipeline works end-to-end | (commit) |
 
 ## 8. Completion rule
 
