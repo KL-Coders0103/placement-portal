@@ -184,13 +184,13 @@ Reviewer/approval:
 ### Phase 14 — Production Hardening and Launch
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P14-01 | Security and cross-tenant review | Not Started | |
-| P14-02 | Accessibility and responsive audit | Not Started | |
-| P14-03 | Load/soak and query/index review | Not Started | |
-| P14-04 | Monitoring, alerting and runbooks | Not Started | |
-| P14-05 | Backup, restore and disaster recovery | Not Started | |
-| P14-06 | Retention/privacy and operational approval | Not Started | |
-| P14-07 | Production release and rollback verification | Not Started | |
+| P14-01 | Security and cross-tenant review | In Progress | 14A: real email/scanner/MFA/rate-limit done; full pentest in 14C |
+| P14-02 | Accessibility and responsive audit | Not Started | Needs frontend (Phase 03E) |
+| P14-03 | Load/soak and query/index review | Not Started | 14C |
+| P14-04 | Monitoring, alerting and runbooks | Not Started | 14D |
+| P14-05 | Backup, restore and disaster recovery | Not Started | 14D |
+| P14-06 | Retention/privacy and operational approval | Not Started | 14B (cleanup jobs) |
+| P14-07 | Production release and rollback verification | Not Started | 14D |
 
 ## 5. Cross-phase quality gates
 
@@ -229,6 +229,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-07 | Phase 11 | Notifications + announcements + dashboards | Wiring fires on domain actions; announcements filtered by cohort | (commit) |
 | 2026-12-07 | Phase 12 | Reports + exports + audit | Small-group suppression verified; async CSV export pipeline works end-to-end | (commit) |
 | 2026-12-07 | Phase 13 | AI advisory layer | 7 tests pass; profile unchanged until human accept; disable blocks future calls | (commit) |
+| 2026-12-07 | Phase 14A | Real integrations: Resend, ClamAV, pdf-parse, MFA, rate limit | All tests pass; ClamAV scan clean; MFA enroll/confirm/disable works | (commit) |
 
 ## 8. Completion rule
 
