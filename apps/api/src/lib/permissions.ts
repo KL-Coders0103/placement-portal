@@ -40,6 +40,7 @@ export type Permission =
   | 'reports.read'
   | 'exports.create'
   | 'audit.read'
+  | 'placements.read'
   // Institution settings
   | 'institution.settings.manage'
   // Platform
@@ -87,6 +88,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     'exports.create',
     'audit.read',
     'institution.settings.manage',
+    'placements.read'
   ],
 
   placement_director: [
@@ -95,6 +97,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     'applications.read',
     'reports.read',
     'audit.read',
+    'placements.read'
   ],
 
   company_owner: [
