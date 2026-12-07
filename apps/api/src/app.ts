@@ -34,6 +34,10 @@ import { employerInterviewsRouter } from './routes/employer/interviews.routes.js
 import { employerOffersRouter } from './routes/employer/offers.routes.js';
 import { studentOffersRouter } from './routes/student/offers.routes.js';
 import { adminOffersRouter } from './routes/admin/offers.routes.js';
+import { notificationsRouter } from './routes/notifications.routes.js';
+import { dashboardRouter } from './routes/dashboard.routes.js';
+import { adminAnnouncementsRouter } from './routes/admin/announcements.routes.js';
+import { studentAnnouncementsRouter } from './routes/student/announcements.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -65,6 +69,7 @@ export function createApp(): Express {
   api.use('/student/opportunities', studentOpportunitiesRouter());
   api.use('/student/interviews', studentInterviewsRouter());
   api.use('/student/offers', studentOffersRouter());
+  api.use('/student/announcements', studentAnnouncementsRouter());
   
   api.use('/employers', publicEmployerRouter());
   api.use('/employer/company', employerCompanyRouter());
@@ -85,6 +90,10 @@ export function createApp(): Express {
   api.use('/admin/drives', adminDrivesRouter());
   api.use('/admin/interviews', adminInterviewsRouter());
   api.use('/admin/offers', adminOffersRouter());
+  api.use('/admin/announcements', adminAnnouncementsRouter());
+  
+  api.use('/notifications', notificationsRouter());
+  api.use('/dashboard', dashboardRouter());
   app.use(env.API_PREFIX, api);
 
   app.use(notFoundHandler);

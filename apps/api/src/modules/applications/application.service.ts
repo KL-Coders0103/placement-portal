@@ -16,6 +16,7 @@ import {
 import type { StudentProfileDocument } from '../students/student-profile.model.js';
 import type { InstitutionPolicyDocument } from '../policies/institution-policy.model.js';
 import type { SubmitApplicationInput, TransitionApplicationInput } from './application.schemas.js';
+import { notify } from '../notifications/notification.service.js';
 
 /**
  * Validate that the profile meets institution policy requirements.
@@ -220,6 +221,16 @@ export async function submitApplication(
       metadata: {},
     });
 
+  void notify({
+    userId: String(application.studentUserId),
+    institutionId: String(application.institutionId),
+    eventType: 'application.submitted',
+    title: 'Application submitted',
+    body: `Your application was submitted successfully.`,
+    safeLink: `/student/applications/${application._id}`,
+    dedupeKey: `application:${application._id}:submitted`,
+  });
+
     return application;
   } catch (err) {
     if ((err as { code?: number }).code === 11000) {
@@ -295,6 +306,16 @@ export async function transitionApplication(
     reason: input.reason ?? null,
     visibility: input.visibility ?? 'internal',
     metadata: {},
+  });
+
+  void notify({
+    userId: String(application.studentUserId),
+    institutionId: String(application.institutionId),
+    eventType: 'application.stage_changed',
+    title: `Application status: ${input.toStatus}`,
+    body: `Your application status changed to ${input.toStatus}.`,
+    safeLink: `/student/applications/${application._id}`,
+    dedupeKey: `application:${application._id}:${input.toStatus}:${application.statusVersion}`,
   });
 
   return application;

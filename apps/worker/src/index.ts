@@ -1,6 +1,7 @@
 import { pino } from 'pino';
 import { getEnv } from './env.js';
 import { startScanWorker } from './processors/scan-resume.js';
+import { startEmailWorker } from './processors/send-email.js';
 
 const env = getEnv();
 
@@ -10,21 +11,20 @@ const logger = pino({
 });
 
 const scanWorker = startScanWorker();
+const emailWorker = startEmailWorker();
 logger.info(
   { concurrency: env.WORKER_CONCURRENCY, env: env.NODE_ENV },
-  'worker listening',
+  'worker listening (scan + email)',
 );
 
-// ── Graceful shutdown ─────────────────────────────────────────
 let shuttingDown = false;
 
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'shutting down worker');
-
   try {
-    await scanWorker.close();
+    await Promise.all([scanWorker.close(), emailWorker.close()]);
     logger.info('worker closed');
     process.exit(0);
   } catch (err) {

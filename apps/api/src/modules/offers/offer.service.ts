@@ -8,6 +8,7 @@ import { StudentProfileModel } from '../students/student-profile.model.js';
 import { PlacementOutcomeModel } from '../placements/placement-outcome.model.js';
 import { getActivePolicy } from '../policies/policy.service.js';
 import type { CreateOfferInput } from './offer.schemas.js';
+import { notify } from '../notifications/notification.service.js';
 
 /**
  * Lazily expire an offer if it's past `expiresAt` and still 'issued'.
@@ -148,6 +149,16 @@ export async function issueOffer(
       metadata: { offerId: String(offer._id) },
     });
   }
+
+  void notify({
+    userId: String(offer.studentUserId),
+    institutionId: String(offer.institutionId),
+    eventType: 'offer.issued',
+    title: 'Offer received',
+    body: `You have received an offer: ${offer.roleTitle}`,
+    safeLink: `/student/offers/${offer._id}`,
+    dedupeKey: `offer:${offer._id}:issued`,
+  });
 
   return offer;
 }
@@ -315,6 +326,16 @@ export async function respondToOffer(
     // application at OFFERED and just mark offer declined.
     // Phase 12 can add a policy-driven transition to REJECTED.
   }
+
+  void notify({
+    userId: String(offer.studentUserId),
+    institutionId: String(offer.institutionId),
+    eventType: response === 'accept' ? 'offer.accepted' : 'offer.declined',
+    title: `Offer ${response === 'accept' ? 'accepted' : 'declined'}`,
+    body: `Your offer for ${offer.roleTitle} was ${response === 'accept' ? 'accepted' : 'declined'}.`,
+    safeLink: `/student/offers/${offer._id}`,
+    dedupeKey: `offer:${offer._id}:${response}`,
+  });
 
   return offer;
 }

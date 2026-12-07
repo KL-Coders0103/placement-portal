@@ -5,6 +5,7 @@ import { ApplicationModel } from '../applications/application.model.js';
 import { DriveModel } from '../drives/drive.model.js';
 import { DriveStageModel } from '../drives/drive-stage.model.js';
 import type { ScheduleInterviewInput, CandidateResponseInput } from './interview.schemas.js';
+import { notify } from '../notifications/notification.service.js';
 
 /**
  * Check for scheduling conflicts among interviewers.
@@ -102,6 +103,19 @@ export async function scheduleInterview(
     notesVisibility: input.notesVisibility ?? 'internal',
     createdBy: new Types.ObjectId(actorUserId),
   });
+
+  const app = await ApplicationModel.findById(interview.applicationId).lean();
+  if (app) {
+    void notify({
+      userId: String(app.studentUserId),
+      institutionId: String(interview.institutionId),
+      eventType: 'interview.scheduled',
+      title: 'Interview scheduled',
+      body: `An interview has been scheduled for ${interview.scheduledStartAt.toISOString()}.`,
+      safeLink: `/student/interviews/${interview._id}`,
+      dedupeKey: `interview:${interview._id}:scheduled`,
+    });
+  }
 
   return interview;
 }
