@@ -2,6 +2,7 @@ import {
   S3Client,
   GetObjectCommand,
   DeleteObjectCommand,
+  PutObjectCommand,
 } from '@aws-sdk/client-s3';
 
 let _client: S3Client | null = null;
@@ -48,4 +49,19 @@ export async function getObjectBytes(objectKey: string): Promise<Buffer> {
 
 export async function deleteObject(objectKey: string): Promise<void> {
   await client().send(new DeleteObjectCommand({ Bucket: _bucket, Key: objectKey }));
+}
+
+export async function uploadBuffer(
+  objectKey: string,
+  buffer: Buffer,
+  contentType: string,
+): Promise<void> {
+  await client().send(
+    new PutObjectCommand({
+      Bucket: _bucket,
+      Key: objectKey,
+      Body: buffer,
+      ContentType: contentType,
+    }),
+  );
 }

@@ -8,6 +8,7 @@ import { getEnv } from '../env.js';
 let _connection: Redis | null = null;
 let _scanQueue: Queue | null = null;
 let _emailQueue: Queue | null = null;
+let _exportQueue: Queue | null = null;
 
 function connection(): Redis {
   if (!_connection) {
@@ -56,6 +57,31 @@ export const emailQueue = {
       attempts: 5,
       backoff: { type: 'exponential', delay: 5000 },
       removeOnComplete: { age: 24 * 3600, count: 1000 },
+      removeOnFail: { age: 7 * 24 * 3600 },
+    });
+  },
+};
+
+export const exportQueue = {
+  add: async (
+    name: string,
+    data: {
+      exportJobId: string;
+      institutionId: string;
+      reportType: string;
+      filters: Record<string, unknown>;
+      fields: string[];
+    },
+    opts?: { jobId?: string },
+  ): Promise<void> => {
+    if (!_exportQueue) {
+      _exportQueue = new Queue('export-generate', { connection: connection() });
+    }
+    await _exportQueue.add(name, data, {
+      jobId: opts?.jobId,
+      attempts: 2,
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: { age: 3600 },
       removeOnFail: { age: 7 * 24 * 3600 },
     });
   },

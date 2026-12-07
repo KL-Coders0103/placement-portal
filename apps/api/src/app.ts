@@ -38,6 +38,9 @@ import { notificationsRouter } from './routes/notifications.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { adminAnnouncementsRouter } from './routes/admin/announcements.routes.js';
 import { studentAnnouncementsRouter } from './routes/student/announcements.routes.js';
+import { adminReportsRouter } from './routes/admin/reports.routes.js';
+import { adminExportsRouter } from './routes/admin/exports.routes.js';
+import { adminAuditRouter } from './routes/admin/audit.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -91,6 +94,9 @@ export function createApp(): Express {
   api.use('/admin/interviews', adminInterviewsRouter());
   api.use('/admin/offers', adminOffersRouter());
   api.use('/admin/announcements', adminAnnouncementsRouter());
+  api.use('/admin/reports', adminReportsRouter());
+  api.use('/admin/exports', adminExportsRouter());
+  api.use('/admin/audit-events', adminAuditRouter());
   
   api.use('/notifications', notificationsRouter());
   api.use('/dashboard', dashboardRouter());
