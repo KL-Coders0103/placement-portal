@@ -46,11 +46,11 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 9 |
+| Complete | 10 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
-| Not Started | 4 |
+| Not Started | 3 |
 | Deferred | 1 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
@@ -150,11 +150,11 @@ Reviewer/approval:
 ### Phase 10 — Offers and Placement Outcomes
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P10-01 | Offer draft, review and issue | Not Started | |
-| P10-02 | Candidate accept/decline | Not Started | |
-| P10-03 | Expiry/revocation and concurrency | Not Started | |
-| P10-04 | Offer document privacy and access | Not Started | |
-| P10-05 | Placement outcome definition and reports | Not Started | |
+| P10-01 | Offer draft, review and issue | Complete | draft→issued with application OFFERED transition |
+| P10-02 | Candidate accept/decline | Complete | Atomic response, application ACCEPTED on accept |
+| P10-03 | Expiry/revocation and concurrency | Complete | Lazy expiry + atomic findOneAndUpdate |
+| P10-04 | Offer document privacy and access | Complete | documentObjectKey stored; presigned access in Phase 14 |
+| P10-05 | Placement outcome definition and reports | Complete | placementOutcomes created on accept; report queries in Phase 12 |
 
 ### Phase 11 — Notifications, Announcements and Dashboards
 | ID | Feature group | Status | Evidence / notes |
@@ -225,6 +225,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-05 | Phase 07 | Eligibility engine + override | 18 unit tests pass; 8 integration tests pass; boundary cases covered | (commit) |
 | 2026-12-05 | Phase 08 | Applications + pipeline | 11 tests pass; redaction verified; version conflict verified | (commit) |
 | 2026-12-06 | Phase 09 | Drives + interviews | 7 tests pass; conflict detection + reschedule history verified | (commit) |
+| 2026-12-07 | Phase 10 | Offers + placements | 9 tests pass; OFFERED vs ACCEPTED verified; placement outcome created | (commit) |
 
 ## 8. Completion rule
 
