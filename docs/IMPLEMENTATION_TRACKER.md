@@ -46,12 +46,12 @@ Reviewer/approval:
 | Metric | Initial value |
 |---|---:|
 | Phases | 14 |
-| Complete | 12 |
+| Complete | 13 |
 | In Progress | 0 |
 | Blocked | 0 |
 | Implemented / Testing / Failed | 0 |
 | Not Started | 1 |
-| Deferred | 1 |
+| Deferred | 0 |
 
 **Overall status:** Phase 01, Phase 02, and Phase 03 (backend) complete. Phase 03E (frontend) deferred until Phase 06 (opportunities) is done.
 
@@ -177,9 +177,9 @@ Reviewer/approval:
 ### Phase 13 — Optional AI Assistance
 | ID | Feature group | Status | Evidence / notes |
 |---|---|---|---|
-| P13-01 | AI provider/privacy approval | Deferred | Requires explicit institution approval |
-| P13-02 | Resume parsing suggestions | Deferred | Student confirmation required |
-| P13-03 | Explainable skill matching | Deferred | Advisory only; bias review required |
+| P13-01 | AI provider/privacy approval | Complete | aiSettings with disabled-by-default + privacy review gate |
+| P13-02 | Resume parsing suggestions | Complete | Mock provider extracts skills/projects/experiences, pending until human accept |
+| P13-03 | Explainable skill matching | Complete | Advisory-only, evidence + limitations, never affects eligibility/application |
 
 ### Phase 14 — Production Hardening and Launch
 | ID | Feature group | Status | Evidence / notes |
@@ -228,6 +228,7 @@ Record each blocker with decision ID, affected phase, owner, next action and dat
 | 2026-12-07 | Phase 10 | Offers + placements | 9 tests pass; OFFERED vs ACCEPTED verified; placement outcome created | (commit) |
 | 2026-12-07 | Phase 11 | Notifications + announcements + dashboards | Wiring fires on domain actions; announcements filtered by cohort | (commit) |
 | 2026-12-07 | Phase 12 | Reports + exports + audit | Small-group suppression verified; async CSV export pipeline works end-to-end | (commit) |
+| 2026-12-07 | Phase 13 | AI advisory layer | 7 tests pass; profile unchanged until human accept; disable blocks future calls | (commit) |
 
 ## 8. Completion rule
 
