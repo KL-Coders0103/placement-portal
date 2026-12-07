@@ -9,6 +9,7 @@ import { OpportunityModel } from '../opportunities/opportunity.model.js';
 import { getObjectBytes } from '../../lib/storage.js';
 import { ResumeModel } from '../resumes/resume.model.js';
 import type { AiProvider } from '../../lib/ai-provider.js';
+import {PDFParse} from 'pdf-parse';
 
 /**
  * Get AI settings for an institution. Auto-creates a disabled-by-default
@@ -100,8 +101,14 @@ async function extractTextFromResume(resumeId: string): Promise<string> {
     throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Resume not found.', HttpStatus.NOT_FOUND);
   }
   const buffer = await getObjectBytes(resume.objectKey);
-  const text = buffer.toString('utf-8').replace(/[^\x20-\x7E\n]/g, ' ');
-  return text;
+
+  const parser = new PDFParse({ data: buffer });
+  try {
+    const result = await parser.getText();
+    return result.text;
+  } finally {
+    await parser.destroy();
+  }
 }
 
 /**

@@ -3,6 +3,7 @@ import { getEnv } from './env.js';
 import { connectMongo, disconnectMongo } from './db/mongo.js';
 import { initStorage } from './lib/storage.js';
 import { pino } from 'pino';
+import { initEmail } from './lib/email.js';
 
 const logger = pino({
   name: 'api',
@@ -21,6 +22,8 @@ async function bootstrap(): Promise<void> {
     accessKey: env.OBJECT_STORAGE_ACCESS_KEY,
     secretKey: env.OBJECT_STORAGE_SECRET_KEY,
   });
+
+  initEmail(env.RESEND_API_KEY ?? null);
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

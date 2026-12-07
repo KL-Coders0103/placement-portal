@@ -31,6 +31,7 @@ export const apiEnvSchema = z.object({
     .transform((v) => v === 'true'),
   EMAIL_PROVIDER: z.string().min(1),
   EMAIL_FROM: z.string().email(),
+  RESEND_API_KEY: z.string().optional(),
 
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']),
 });

@@ -9,6 +9,9 @@ import { PlacementOutcomeModel } from '../placements/placement-outcome.model.js'
 import { getActivePolicy } from '../policies/policy.service.js';
 import type { CreateOfferInput } from './offer.schemas.js';
 import { notify } from '../notifications/notification.service.js';
+import { randomUUID } from 'node:crypto';
+import { presignUpload, headObject } from '../../lib/storage.js';
+
 
 /**
  * Lazily expire an offer if it's past `expiresAt` and still 'issued'.
@@ -434,4 +437,62 @@ export async function listInstitutionOffers(institutionId: string) {
     .sort({ createdAt: -1 })
     .exec();
   return Promise.all(offers.map((o) => applyExpiry(o)));
+}
+
+/**
+ * Generate a presigned upload URL for an offer letter PDF.
+ * Company owner or admin can attach a document to a draft offer.
+ */
+export async function createOfferDocumentUploadIntent(
+  companyId: string,
+  offerId: string,
+): Promise<{ objectKey: string; uploadUrl: string; expiresIn: number }> {
+  const offer = await OfferModel.findOne({
+    _id: new Types.ObjectId(offerId),
+    companyId: new Types.ObjectId(companyId),
+    status: 'draft',
+  }).exec();
+  if (!offer) {
+    throw new AppError(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Offer not found or not in draft status.',
+      HttpStatus.NOT_FOUND,
+    );
+  }
+
+  const objectKey = `offers/${companyId}/${offerId}/${randomUUID()}.pdf`;
+  const uploadUrl = await presignUpload(objectKey, 'application/pdf', 5 * 1024 * 1024);
+  return { objectKey, uploadUrl, expiresIn: 300 };
+}
+
+export async function attachOfferDocument(
+  companyId: string,
+  offerId: string,
+  objectKey: string,
+): Promise<HydratedDocument<OfferDocument>> {
+  const expectedPrefix = `offers/${companyId}/${offerId}/`;
+  if (!objectKey.startsWith(expectedPrefix)) {
+    throw new AppError(ErrorCode.FORBIDDEN, 'Invalid object key.', HttpStatus.FORBIDDEN);
+  }
+  const head = await headObject(objectKey);
+  if (!head) {
+    throw new AppError(ErrorCode.VALIDATION_ERROR, 'File not uploaded.', HttpStatus.BAD_REQUEST);
+  }
+  if (head.size > 5 * 1024 * 1024) {
+    throw new AppError(ErrorCode.VALIDATION_ERROR, 'File exceeds 5 MB.', HttpStatus.BAD_REQUEST);
+  }
+
+  const updated = await OfferModel.findOneAndUpdate(
+    {
+      _id: new Types.ObjectId(offerId),
+      companyId: new Types.ObjectId(companyId),
+      status: 'draft',
+    },
+    { $set: { documentObjectKey: objectKey } },
+    { new: true },
+  ).exec();
+  if (!updated) {
+    throw new AppError(ErrorCode.RESOURCE_NOT_FOUND, 'Offer not found.', HttpStatus.NOT_FOUND);
+  }
+  return updated;
 }

@@ -1,18 +1,20 @@
+import { Resend } from 'resend';
 import { pino } from 'pino';
 
 const logger = pino({ name: 'api:email' });
 
-/**
- * Email adapter.
- *
- * Phase 02C uses a CONSOLE adapter — it logs the email body to the API log.
- * This is safe for local dev but must be replaced before production.
- *
- * The real provider (Resend / SES / Postmark / etc.) is decided in
- * OPEN-012 (Phase 11). Until then, do not import provider SDKs anywhere.
- *
- * Never log raw tokens in production. For local dev this is acceptable.
- */
+let _resend: Resend | null = null;
+
+export function initEmail(apiKey: string | null): void {
+  if (apiKey) {
+    _resend = new Resend(apiKey);
+    logger.info('Resend email provider initialized');
+  } else {
+    _resend = null;
+    logger.warn('No RESEND_API_KEY — falling back to console adapter');
+  }
+}
+
 export interface EmailMessage {
   to: string;
   subject: string;
@@ -20,22 +22,26 @@ export interface EmailMessage {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<void> {
-  const provider = process.env.EMAIL_PROVIDER ?? 'console';
-
-  if (provider === 'console') {
+  if (!_resend) {
     logger.info(
-      {
-        to: message.to,
-        subject: message.subject,
-        text: message.text,
-      },
-      '📧 [console email] — replace with real provider before production',
+      { to: message.to, subject: message.subject, text: message.text },
+      '[console email] configure RESEND_API_KEY to send real emails',
     );
     return;
   }
 
-  // Future: switch on provider, call Resend/SES/Postmark adapter.
-  throw new Error(`Unsupported EMAIL_PROVIDER: ${provider}`);
+  const from = process.env.EMAIL_FROM ?? 'noreply@placement-portal.local';
+  const { error } = await _resend.emails.send({
+    from,
+    to: [message.to],
+    subject: message.subject,
+    text: message.text,
+  });
+
+  if (error) {
+    throw new Error(`Resend error: ${error.message}`);
+  }
+  logger.info({ to: message.to, subject: message.subject }, 'email sent via Resend');
 }
 
 export function buildVerificationEmail(to: string, link: string): EmailMessage {

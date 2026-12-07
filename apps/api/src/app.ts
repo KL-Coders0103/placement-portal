@@ -43,10 +43,20 @@ import { adminExportsRouter } from './routes/admin/exports.routes.js';
 import { adminAuditRouter } from './routes/admin/audit.routes.js';
 import { adminAiRouter } from './routes/admin/ai.routes.js';
 import { studentAiRouter } from './routes/student/ai.routes.js';
+import { mfaRouter } from './routes/auth/mfa.routes.js';
+import rateLimit from 'express-rate-limit';
 
 export function createApp(): Express {
   const env = getEnv();
   const app = express();
+
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' } },
+  });
 
   app.disable('x-powered-by');
   app.use(helmet());
@@ -63,7 +73,8 @@ export function createApp(): Express {
 
   const api = express.Router();
   api.use('/health', healthRouter());
-  api.use('/auth', authRouter());
+  api.use('/auth', authLimiter, authRouter());
+  api.use('/auth/mfa', authLimiter, mfaRouter());
   api.use('/memberships', membershipsRouter());
   
   api.use('/student/profile', studentProfileRouter());

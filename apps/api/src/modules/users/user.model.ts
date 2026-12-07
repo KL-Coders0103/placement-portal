@@ -14,6 +14,8 @@ export interface UserDocument {
   emailVerifiedAt: Date | null;
   accountStatus: 'active' | 'suspended';
   lastLoginAt: Date | null;
+  mfaEnabled: boolean;
+  mfaSecret: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +34,8 @@ const UserSchema = new Schema<UserDocument>(
       default: 'active',
     },
     lastLoginAt: { type: Date, default: null },
+    mfaEnabled: { type: Boolean, required: true, default: false },
+    mfaSecret: { type: String, default: null, select: false },
   },
   {
     timestamps: true,

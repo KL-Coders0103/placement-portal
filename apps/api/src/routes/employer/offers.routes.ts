@@ -135,5 +135,37 @@ export function employerOffersRouter(): Router {
     }
   });
 
+  // POST /employer/offers/:id/document/upload-intent
+  router.post('/:id/document/upload-intent', ...guard, async (req, res, next) => {
+    try {
+      const companyId = String(req.membership?.companyId ?? '');
+      const id = req.params.id;
+      if (typeof id !== 'string' || !Types.ObjectId.isValid(id)) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid id.', HttpStatus.BAD_REQUEST);
+      }
+      const { createOfferDocumentUploadIntent } = await import('../../modules/offers/offer.service.js');
+      const result = await createOfferDocumentUploadIntent(companyId, id);
+      res.json({ success: true, data: result, meta: { requestId: req.requestId ?? 'unknown' } });
+    } catch (err) { next(err); }
+  });
+
+  // POST /employer/offers/:id/document/attach
+  router.post('/:id/document/attach', ...guard, async (req, res, next) => {
+    try {
+      const companyId = String(req.membership?.companyId ?? '');
+      const id = req.params.id;
+      if (typeof id !== 'string' || !Types.ObjectId.isValid(id)) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 'Invalid id.', HttpStatus.BAD_REQUEST);
+      }
+      const objectKey = req.body?.objectKey;
+      if (typeof objectKey !== 'string') {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 'objectKey required.', HttpStatus.BAD_REQUEST);
+      }
+      const { attachOfferDocument } = await import('../../modules/offers/offer.service.js');
+      const offer = await attachOfferDocument(companyId, id, objectKey);
+      res.json({ success: true, data: { offer: toFullOfferDTO(offer) }, meta: { requestId: req.requestId ?? 'unknown' } });
+    } catch (err) { next(err); }
+  });
+
   return router;
 }

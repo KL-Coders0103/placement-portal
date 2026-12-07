@@ -50,3 +50,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  clamav:
+    image: clamav/clamav:stable
+    container_name: placement-clamav
+    restart: unless-stopped
+    environment:
+      CLAMD_CONF_MaxFileSize: 100M
+      CLAMD_CONF_StreamMaxLength: 100M
+    volumes:
+      - ./data/clamav:/var/lib/clamav
+    ports:
+      - "3310:3310"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 60s
+      retries: 3
+      start_period: 120s
